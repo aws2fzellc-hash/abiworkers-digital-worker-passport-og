@@ -4,8 +4,8 @@ export default function AgencyMetrics({ agency, metrics }) {
   const stats = [
     ['Job orders', metrics?.orders[agency.id] || 0],
     ['Filled', metrics?.filled[agency.id] || 0],
-    ['Submitted', submitted],
-    ['Selected', selected],
+    ['Unique workers submitted', submitted],
+    ['Unique workers selected', selected],
     ['Selection rate', submitted ? `${Math.min(100, Math.round((selected / submitted) * 100))}%` : '–'],
   ];
   return (
