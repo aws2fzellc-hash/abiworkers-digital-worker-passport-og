@@ -1,0 +1,396 @@
+{
+  "name": "WorkerPassport",
+  "type": "object",
+  "properties": {
+    "application_number": {
+      "type": "string"
+    },
+    "employee_number": {
+      "type": "string"
+    },
+    "worker_uid": {
+      "type": "string"
+    },
+    "hr_code": {
+      "type": "string"
+    },
+    "application_date": {
+      "type": "string"
+    },
+    "name_search": {
+      "type": "string",
+      "description": "Lowercase full name used for search"
+    },
+    "applicant_source": {
+      "type": "string",
+      "enum": [
+        "Direct Applicant",
+        "Partner Agency",
+        "Agent Referral",
+        "Employee Referral",
+        "Website",
+        "Facebook",
+        "TikTok",
+        "Walk-In"
+      ]
+    },
+    "referrer_name": {
+      "type": "string"
+    },
+    "agency_name": {
+      "type": "string"
+    },
+    "agent_id": {
+      "type": "string"
+    },
+    "agency_location": {
+      "type": "string"
+    },
+    "location_type": {
+      "type": "string",
+      "enum": [
+        "Inside UAE",
+        "Outside UAE"
+      ],
+      "enumColors": [
+        "green",
+        "blue"
+      ]
+    },
+    "visa_status": {
+      "type": "string"
+    },
+    "visa_reference_number": {
+      "type": "string"
+    },
+    "full_name": {
+      "type": "string"
+    },
+    "nationality": {
+      "type": "string"
+    },
+    "religion": {
+      "type": "string"
+    },
+    "date_of_birth": {
+      "type": "string"
+    },
+    "place_of_birth": {
+      "type": "string"
+    },
+    "marital_status": {
+      "type": "string"
+    },
+    "number_of_children": {
+      "type": "number"
+    },
+    "children_ages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "home_address": {
+      "type": "string"
+    },
+    "province": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "current_uae_address": {
+      "type": "string"
+    },
+    "height_cm": {
+      "type": "number"
+    },
+    "weight_kg": {
+      "type": "number"
+    },
+    "complexion": {
+      "type": "string"
+    },
+    "body_build": {
+      "type": "string"
+    },
+    "english_level": {
+      "type": "string"
+    },
+    "arabic_level": {
+      "type": "string"
+    },
+    "education_level": {
+      "type": "string"
+    },
+    "school": {
+      "type": "string"
+    },
+    "course": {
+      "type": "string"
+    },
+    "certifications": {
+      "type": "string"
+    },
+    "work_experience": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "employer": {
+            "type": "string"
+          },
+          "main_duties": {
+            "type": "string"
+          },
+          "months": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "skills": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Skill name to rating 0-3"
+    },
+    "other_skills": {
+      "type": "string"
+    },
+    "mobile_number": {
+      "type": "string"
+    },
+    "family_contact_number": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "facebook_account": {
+      "type": "string"
+    },
+    "tiktok_account": {
+      "type": "string"
+    },
+    "instagram_account": {
+      "type": "string"
+    },
+    "health_status": {
+      "type": "string"
+    },
+    "known_conditions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "childhood_history": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "communicable_diseases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pregnancy_declaration": {
+      "type": "string"
+    },
+    "drug_use_declaration": {
+      "type": "string"
+    },
+    "smoking_status": {
+      "type": "string"
+    },
+    "visible_tattoo": {
+      "type": "string"
+    },
+    "hidden_tattoo": {
+      "type": "string"
+    },
+    "tattoo_location": {
+      "type": "string"
+    },
+    "body_marks": {
+      "type": "string"
+    },
+    "family_medical_history": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "home_medical_file": {
+      "type": "string"
+    },
+    "inbound_medical_file": {
+      "type": "string"
+    },
+    "uae_medical_file": {
+      "type": "string"
+    },
+    "passport_file": {
+      "type": "string"
+    },
+    "passport_number": {
+      "type": "string"
+    },
+    "passport_place_of_issue": {
+      "type": "string"
+    },
+    "passport_date_issued": {
+      "type": "string"
+    },
+    "passport_expiry_date": {
+      "type": "string"
+    },
+    "labour_id": {
+      "type": "string"
+    },
+    "labour_issue_date": {
+      "type": "string"
+    },
+    "labour_expiry_date": {
+      "type": "string"
+    },
+    "labour_card_file": {
+      "type": "string"
+    },
+    "labour_documents_file": {
+      "type": "string"
+    },
+    "emirates_id_number": {
+      "type": "string"
+    },
+    "emirates_id_file": {
+      "type": "string"
+    },
+    "insurance_id": {
+      "type": "string"
+    },
+    "insurance_effectivity_date": {
+      "type": "string"
+    },
+    "insurance_expiry_date": {
+      "type": "string"
+    },
+    "insurance_card_file": {
+      "type": "string"
+    },
+    "bank_name": {
+      "type": "string"
+    },
+    "bank_branch": {
+      "type": "string"
+    },
+    "bank_account_number": {
+      "type": "string"
+    },
+    "iban_number": {
+      "type": "string"
+    },
+    "profile_picture": {
+      "type": "string"
+    },
+    "full_body_picture": {
+      "type": "string"
+    },
+    "intro_video_link": {
+      "type": "string"
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "expiry_date": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "emergency_name": {
+      "type": "string"
+    },
+    "emergency_relationship": {
+      "type": "string"
+    },
+    "emergency_telephone": {
+      "type": "string"
+    },
+    "emergency_mobile": {
+      "type": "string"
+    },
+    "emergency_address": {
+      "type": "string"
+    },
+    "emergency_country": {
+      "type": "string"
+    },
+    "consent_accepted": {
+      "type": "boolean"
+    },
+    "consent_name": {
+      "type": "string"
+    },
+    "consent_timestamp": {
+      "type": "string"
+    },
+    "completion_percent": {
+      "type": "number"
+    },
+    "is_ready": {
+      "type": "boolean"
+    }
+  },
+  "required": [],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

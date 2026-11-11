@@ -1,0 +1,151 @@
+{
+  "name": "WorkerOffice",
+  "type": "object",
+  "properties": {
+    "worker_id": {
+      "type": "string",
+      "description": "WorkerPassport id"
+    },
+    "applicant_user_id": {
+      "type": "string",
+      "description": "User id of the applicant who owns the passport"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Available",
+        "Selected",
+        "Chosen",
+        "Hired",
+        "Deployed",
+        "Resigned",
+        "Back Out",
+        "Cancelled"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "purple",
+        "yellow",
+        "pink",
+        "gray",
+        "red",
+        "red"
+      ],
+      "default": "Available"
+    },
+    "remarks": {
+      "type": "string"
+    },
+    "info_request": {
+      "type": "string"
+    },
+    "documents_verified": {
+      "type": "boolean"
+    },
+    "approved": {
+      "type": "boolean"
+    },
+    "approved_by": {
+      "type": "string"
+    },
+    "approved_date": {
+      "type": "string"
+    },
+    "sharing_authorized": {
+      "type": "boolean"
+    },
+    "home_medical_status": {
+      "type": "string"
+    },
+    "inbound_medical_status": {
+      "type": "string"
+    },
+    "uae_medical_status": {
+      "type": "string"
+    },
+    "package_name": {
+      "type": "string"
+    },
+    "designation": {
+      "type": "string"
+    },
+    "position": {
+      "type": "string"
+    },
+    "contract_period": {
+      "type": "string"
+    },
+    "basic_salary": {
+      "type": "number"
+    },
+    "accommodation": {
+      "type": "number"
+    },
+    "transportation": {
+      "type": "number"
+    },
+    "phone_allowance": {
+      "type": "number"
+    },
+    "ticket_allowance": {
+      "type": "number"
+    },
+    "other_allowance": {
+      "type": "number"
+    },
+    "total_salary": {
+      "type": "number"
+    },
+    "mol_number": {
+      "type": "string"
+    },
+    "visa_type": {
+      "type": "string"
+    },
+    "visa_issue_date": {
+      "type": "string"
+    },
+    "visa_expiry_date": {
+      "type": "string"
+    },
+    "center_arrival_date": {
+      "type": "string"
+    },
+    "uae_entry_date": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "worker_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.applicant_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

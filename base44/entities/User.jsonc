@@ -1,0 +1,19 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "staff_type": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "recruiter"
+      ],
+      "enumColors": [
+        "purple",
+        "blue"
+      ],
+      "description": "Screen-level access for Abiworkers staff"
+    }
+  },
+  "required": []
+}

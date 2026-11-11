@@ -1,0 +1,38 @@
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, FileText, Pencil } from 'lucide-react';
+import Loader from '@/components/Loader';
+import PassportCard from '@/components/passport/PassportCard';
+import ReadinessPanel from '@/components/passport/ReadinessPanel';
+import SectionChecklist from '@/components/passport/SectionChecklist';
+import OfficePanel from '@/components/console/OfficePanel';
+import useMe from '@/hooks/useMe';
+import { usePassport, useOffice } from '@/hooks/usePassport';
+import { isFullAdmin } from '@/lib/roles';
+import { computeCompletion } from '@/lib/passportSchema';
+
+const OUTPUTS = [['passport', 'Digital Passport'], ['cv', 'Abiworkers CV'], ['summary', 'Summary Sheet'], ['ready', 'Ready Applicant Record']];
+const pill = 'inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground';
+
+export default function WorkerDetail() {
+  const { id } = useParams();
+  const { data: me } = useMe();
+  const { data: passport } = usePassport(id);
+  const office = useOffice(id);
+  if (!me || !passport || office.isLoading) return <Loader />;
+
+  return (
+    <div className="space-y-8">
+      <Link to="/console" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> All workers</Link>
+      <PassportCard passport={passport} status={office.data?.status} completion={computeCompletion(passport)} />
+      <div className="flex flex-wrap gap-2">
+        <Link to={`/passport/edit?id=${id}`} className={pill}><Pencil className="h-4 w-4" /> Edit profile</Link>
+        {OUTPUTS.map(([type, label]) => (
+          <Link key={type} to={`/documents/${id}?type=${type}`} className={pill}><FileText className="h-4 w-4" /> {label}</Link>
+        ))}
+      </div>
+      <ReadinessPanel completion={computeCompletion(passport)} />
+      <OfficePanel key={office.data?.id || 'new'} passport={passport} office={office.data} me={me} canAdmin={isFullAdmin(me)} />
+      <SectionChecklist passport={passport} editBase={`/passport/edit?id=${id}&`} />
+    </div>
+  );
+}
