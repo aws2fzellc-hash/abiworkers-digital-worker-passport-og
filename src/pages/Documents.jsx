@@ -13,8 +13,8 @@ import { SECTIONS, OFFICE_SECTIONS, computeCompletion } from '@/lib/passportSche
 const DOCS = {
   passport: { title: 'Worker Digital Passport', sections: SECTIONS.map((s) => s.id), office: OFFICE_SECTIONS.map((s) => s.id) },
   cv: { title: 'Abiworkers CV', sections: ['personal', 'education', 'experience', 'skills'], office: [] },
-  summary: { title: 'Worker Summary Sheet', sections: ['referral', 'personal', 'contact', 'passportInfo'], office: ['application', 'medicalStatus', 'package', 'salary', 'visa'] },
-  ready: { title: 'Ready Applicant Record', sections: ['contact', 'passportInfo', 'media', 'documents'], office: ['application', 'medicalStatus'] },
+  summary: { title: 'Worker Summary Sheet', sections: ['referral', 'personal', 'contact', 'passportInfo', 'preferences'], office: ['application', 'availability', 'medicalStatus', 'package', 'salary', 'visa'] },
+  ready: { title: 'Ready Applicant Record', sections: ['contact', 'passportInfo', 'media', 'documents', 'preferences'], office: ['application', 'availability', 'medicalStatus'] },
 };
 
 export default function Documents() {
@@ -29,7 +29,7 @@ export default function Documents() {
   const type = staff && DOCS[params.get('type')] ? params.get('type') : 'passport';
   const doc = DOCS[type];
   const officeData = office || { status: 'Available' };
-  const c = computeCompletion(passport);
+  const c = computeCompletion(passport, office);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -62,7 +62,7 @@ export default function Documents() {
         {type === 'ready' && (
           <section className="border-t border-neutral-200 py-6 text-[13px]">
             <h2 className="mb-4 font-heading text-lg">Readiness</h2>
-            <p>Profile completion: <strong>{c.percent}%</strong> · {c.isReady ? 'In Ready Applicants pool' : 'Not yet ready'}</p>
+            <p>Profile completion: <strong>{c.percent}%</strong> · {c.isReady ? 'In Ready Applicants pool' : c.isComplete ? 'Awaiting document verification' : 'Not yet ready'}</p>
             <p className="mt-2">Missing documents: {c.missingDocuments.join(', ') || 'None'}</p>
             <p className="mt-2">Missing requirements: {c.missingRequirements.join(', ') || 'None'}</p>
           </section>

@@ -1,0 +1,76 @@
+{
+  "name": "ChangeLog",
+  "type": "object",
+  "properties": {
+    "worker_id": {
+      "type": "string",
+      "description": "WorkerPassport id"
+    },
+    "worker_name": {
+      "type": "string"
+    },
+    "area": {
+      "type": "string",
+      "enum": [
+        "Profile",
+        "Office record"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
+    },
+    "actor_name": {
+      "type": "string"
+    },
+    "actor_role": {
+      "type": "string",
+      "enum": [
+        "Applicant",
+        "Recruiter",
+        "Admin"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple"
+      ]
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "worker_id"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": false
+  }
+}

@@ -1,4 +1,4 @@
-import { CheckCircle2, FileWarning, ListChecks } from 'lucide-react';
+import { CheckCircle2, Clock, FileWarning, ListChecks } from 'lucide-react';
 
 function MissingList({ icon: Icon, title, items }) {
   return (
@@ -21,6 +21,17 @@ export default function ReadinessPanel({ completion }) {
         <div>
           <p className="font-heading text-xl">Ready Applicant</p>
           <p className="text-sm text-muted-foreground">This profile is complete and is in the Ready Applicants pool.</p>
+        </div>
+      </div>
+    );
+  }
+  if (completion.isComplete) {
+    return (
+      <div className="flex items-center gap-4 rounded-3xl border border-accent/40 bg-accent/10 p-6">
+        <Clock className="h-6 w-6 shrink-0 text-accent" />
+        <div>
+          <p className="font-heading text-xl">Awaiting document verification</p>
+          <p className="text-sm text-muted-foreground">The profile is complete and signed. It joins the Ready Applicants pool once Abiworkers verifies the documents.</p>
         </div>
       </div>
     );

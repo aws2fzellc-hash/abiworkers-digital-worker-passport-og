@@ -6,7 +6,7 @@ import SectionChecklist from '@/components/passport/SectionChecklist';
 import { computeCompletion } from '@/lib/passportSchema';
 
 export default function ApplicantHome({ passport, office }) {
-  const completion = computeCompletion(passport);
+  const completion = computeCompletion(passport, office);
   return (
     <div className="space-y-8">
       <PassportCard passport={passport} status={office?.status} completion={completion} />

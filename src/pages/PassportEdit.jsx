@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Check, Loader2 } from 'lucide-react';
@@ -8,7 +8,8 @@ import Loader from '@/components/Loader';
 import SectionForm from '@/components/form/SectionForm';
 import Declaration from '@/components/form/Declaration';
 import useMe from '@/hooks/useMe';
-import { useMyPassport, usePassport } from '@/hooks/usePassport';
+import { useMyPassport, usePassport, useOffice } from '@/hooks/usePassport';
+import { logChanges } from '@/lib/audit';
 import { isStaff } from '@/lib/roles';
 import { SECTIONS, computeCompletion, sectionDone } from '@/lib/passportSchema';
 
@@ -27,10 +28,13 @@ export default function PassportEdit() {
   const [dirty, setDirty] = useState({});
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { if (passport && !data) setData(passport); }, [passport, data]);
+  const office = useOffice(passport?.id);
+  const baseline = useRef(null);
+
+  useEffect(() => { if (passport && !data) { setData(passport); baseline.current = passport; } }, [passport, data]);
 
   if (me && staff && !id) return <Navigate to="/console" replace />;
-  if (!data) return <Loader />;
+  if (!data || !me || office.isLoading) return <Loader />;
 
   const section = SECTIONS[step];
   const isLast = step === SECTIONS.length - 1;
@@ -40,14 +44,16 @@ export default function PassportEdit() {
 
   const save = async (extra = {}) => {
     const next = { ...data, ...extra };
-    const c = computeCompletion(next);
+    const c = computeCompletion(next, office.data);
     const patch = { ...dirty, ...extra, completion_percent: c.percent, is_ready: c.isReady, name_search: (next.full_name || '').toLowerCase() };
     setSaving(true);
     try {
       await base44.entities.WorkerPassport.update(data.id, patch);
+      await logChanges({ me, workerId: data.id, workerName: next.full_name, area: 'Profile', before: baseline.current, patch });
+      baseline.current = { ...next, ...patch };
       setData({ ...next, ...patch });
       setDirty({});
-      ['passport', 'myPassport', 'workers', 'workerCounts'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+      ['passport', 'myPassport', 'workers', 'workerCounts', 'history', 'readyPool'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
     } finally {
       setSaving(false);
     }

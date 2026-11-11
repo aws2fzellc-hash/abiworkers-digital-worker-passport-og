@@ -55,6 +55,25 @@
     "sharing_authorized": {
       "type": "boolean"
     },
+    "availability_status": {
+      "type": "string",
+      "enum": [
+        "Available Now",
+        "Available From Date",
+        "Not Available"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red"
+      ]
+    },
+    "available_from": {
+      "type": "string"
+    },
+    "availability_notes": {
+      "type": "string"
+    },
     "home_medical_status": {
       "type": "string"
     },

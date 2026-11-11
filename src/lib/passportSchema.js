@@ -3,6 +3,8 @@ import { differenceInYears, format } from 'date-fns';
 export const SKILLS = ['Cooking', 'Babysitting', 'Tutoring', 'Driving', 'Swimming', 'Crafting', 'Ironing', 'Washing', 'Cleaning', 'Elderly Care', 'Caregiving', 'Pet Care', 'Gardening', 'Hospitality'];
 export const SKILL_LEVELS = ['No Experience', 'Basic', 'Intermediate', 'Expert'];
 export const STATUSES = ['Available', 'Selected', 'Chosen', 'Hired', 'Deployed', 'Resigned', 'Back Out', 'Cancelled'];
+export const PREFERRED_POSITIONS = ['Housemaid', 'Nanny', 'Cook', 'Driver', 'Caregiver', 'Elderly Care', 'Cleaner', 'Gardener', 'Tutor'];
+export const LIVING_ARRANGEMENTS = ['Live-in', 'Live-out', 'Either'];
 const LEVELS = ['Basic', 'Intermediate', 'Fluent'];
 const MED = ['Pending', 'Passed', 'Failed'];
 const YN = ['Yes', 'No'];
@@ -107,6 +109,13 @@ export const SECTIONS = [
     f('emergency_telephone', 'Telephone Number'), f('emergency_mobile', 'Mobile Number', 'text', req),
     f('emergency_address', 'Address'), f('emergency_country', 'Country'),
   ] },
+  { id: 'preferences', title: 'Work Preferences', blurb: 'Tell us the kind of work you are looking for.', fields: [
+    f('preferred_positions', 'Preferred Positions', 'multi', { options: PREFERRED_POSITIONS, required: true }),
+    f('preferred_location', 'Preferred Country or Emirate'), f('expected_salary', 'Expected Monthly Salary (AED)', 'number'),
+    sel('living_arrangement', 'Living Arrangement', LIVING_ARRANGEMENTS),
+    sel('preferred_day_off', 'Preferred Day Off', ['Friday', 'Saturday', 'Sunday', 'Any Day']),
+    f('preference_notes', 'Other Preferences', 'textarea'),
+  ] },
   { id: 'declaration', title: 'Declaration & Digital Consent', blurb: 'Read carefully. Submitting acts as your electronic signature.', fields: [] },
 ];
 
@@ -126,6 +135,11 @@ export const OFFICE_SECTIONS = [
     f('documents_verified', 'Documents verified', 'switch'),
     f('approved', 'Profile approved', 'switch', { adminOnly: true }),
     f('sharing_authorized', 'Sharing authorized', 'switch', { adminOnly: true }),
+  ] },
+  { id: 'availability', title: 'Worker Availability', fields: [
+    sel('availability_status', 'Availability', ['Available Now', 'Available From Date', 'Not Available']),
+    f('available_from', 'Available From', 'date', { showIf: (d) => d.availability_status === 'Available From Date' }),
+    f('availability_notes', 'Availability Notes', 'textarea'),
   ] },
   { id: 'medicalStatus', title: 'Medical Results', fields: [
     sel('home_medical_status', 'Home Country Medical', MED), sel('inbound_medical_status', 'Inbound Medical', MED), sel('uae_medical_status', 'UAE Medical', MED),
@@ -153,7 +167,8 @@ export const filled = (v) => {
 const visible = (field, p) => !field.showIf || field.showIf(p);
 const isDoc = (field) => field.type === 'file' || field.type === 'image';
 
-export function computeCompletion(p) {
+// Ready = profile 100% complete and signed, and documents verified by staff.
+export function computeCompletion(p, office) {
   const required = SECTIONS.flatMap((s) => s.fields).filter((x) => x.required && visible(x, p));
   const missing = required.filter((x) => !filled(p[x.key]));
   const missingDocuments = missing.filter(isDoc).map((x) => x.label);
@@ -162,7 +177,8 @@ export function computeCompletion(p) {
   const total = required.length + 1;
   const done = total - missingDocuments.length - missingRequirements.length;
   const percent = Math.round((done / total) * 100);
-  return { percent, missingDocuments, missingRequirements, isReady: percent === 100 };
+  const isComplete = percent === 100;
+  return { percent, missingDocuments, missingRequirements, isComplete, isReady: isComplete && !!office?.documents_verified };
 }
 
 export function sectionDone(section, p) {

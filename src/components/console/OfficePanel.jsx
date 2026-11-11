@@ -4,7 +4,8 @@ import { Loader2, Check } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import SectionForm from '@/components/form/SectionForm';
-import { OFFICE_SECTIONS, totalSalary } from '@/lib/passportSchema';
+import { OFFICE_SECTIONS, totalSalary, computeCompletion } from '@/lib/passportSchema';
+import { logChanges } from '@/lib/audit';
 
 const O = base44.entities.WorkerOffice;
 
@@ -23,9 +24,14 @@ export default function OfficePanel({ passport, office, me, canAdmin }) {
     try {
       if (office) await O.update(office.id, patch);
       else await O.create({ status: 'Available', ...patch, worker_id: passport.id, applicant_user_id: passport.created_by_id });
+      await logChanges({ me, workerId: passport.id, workerName: passport.full_name, area: 'Office record', before: office || {}, patch });
+      if ('documents_verified' in dirty) {
+        const { isReady } = computeCompletion(passport, { documents_verified: data.documents_verified });
+        await base44.entities.WorkerPassport.update(passport.id, { is_ready: isReady });
+      }
       setDirty({});
       setSaved(true);
-      ['office', 'workers'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+      ['office', 'workers', 'passport', 'workerCounts', 'history', 'readyPool'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
     } finally {
       setSaving(false);
     }
