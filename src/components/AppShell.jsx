@@ -10,7 +10,7 @@ const linkClass = ({ isActive }) =>
 export default function AppShell() {
   const { data: me } = useMe();
   const links = isStaff(me)
-    ? [['/console', 'Workers'], ['/console/ready', 'Ready Applicants'], ...(isFullAdmin(me) ? [['/console/reports', 'Reports'], ['/console/agencies', 'Agencies'], ['/console/team', 'Team']] : [])]
+    ? [['/console', 'Workers'], ['/console/ready', 'Ready Applicants'], ['/console/jobs', 'Job Orders'], ...(isFullAdmin(me) ? [['/console/reports', 'Reports'], ['/console/agencies', 'Partner Agencies'], ['/console/team', 'Team']] : [])]
     : [['/', 'My Passport'], ['/passport/edit', 'Edit Profile']];
 
   return (

@@ -1,0 +1,101 @@
+{
+  "name": "JobOrder",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "agency_id": {
+      "type": "string",
+      "description": "Agency id"
+    },
+    "agency_name": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Open",
+        "On Hold",
+        "Filled",
+        "Cancelled"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "blue",
+        "red"
+      ],
+      "default": "Open"
+    },
+    "position": {
+      "type": "string"
+    },
+    "quantity": {
+      "type": "number"
+    },
+    "salary_offered": {
+      "type": "number"
+    },
+    "needed_by": {
+      "type": "string"
+    },
+    "nationality": {
+      "type": "string"
+    },
+    "location_type": {
+      "type": "string",
+      "enum": [
+        "Inside UAE",
+        "Outside UAE"
+      ],
+      "enumColors": [
+        "green",
+        "blue"
+      ]
+    },
+    "living_arrangement": {
+      "type": "string"
+    },
+    "english_level": {
+      "type": "string"
+    },
+    "min_experience_months": {
+      "type": "number"
+    },
+    "required_skills": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

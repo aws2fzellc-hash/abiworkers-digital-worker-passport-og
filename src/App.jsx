@@ -25,6 +25,9 @@ import Agencies from './pages/Agencies';
 import Team from './pages/Team';
 import Reports from './pages/Reports';
 import ReadyApplicants from './pages/ReadyApplicants';
+import JobOrders from './pages/JobOrders';
+import JobOrderEdit from './pages/JobOrderEdit';
+import JobOrderDetail from './pages/JobOrderDetail';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -66,6 +69,10 @@ const AuthenticatedApp = () => {
             <Route path="/console" element={<Console />} />
             <Route path="/console/worker/:id" element={<WorkerDetail />} />
             <Route path="/console/ready" element={<ReadyApplicants />} />
+            <Route path="/console/jobs" element={<JobOrders />} />
+            <Route path="/console/jobs/new" element={<JobOrderEdit />} />
+            <Route path="/console/jobs/:id" element={<JobOrderDetail />} />
+            <Route path="/console/jobs/:id/edit" element={<JobOrderEdit />} />
           </Route>
           <Route element={<StaffRoute adminOnly />}>
             <Route path="/console/reports" element={<Reports />} />
