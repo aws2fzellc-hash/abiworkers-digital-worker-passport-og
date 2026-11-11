@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import Loader from '@/components/Loader';
 import MatchList from '@/components/console/MatchList';
+import CandidateList from '@/components/console/CandidateList';
 import { JOB_STATUS_CLASS } from '@/lib/jobOrders';
 import { formatDate } from '@/lib/passportSchema';
 
@@ -42,6 +43,7 @@ export default function JobOrderDetail() {
         ))}
         {facts.length === 0 && <p className="text-sm text-muted-foreground">No requirements set, so every ready worker matches equally.</p>}
       </dl>
+      <CandidateList jobId={id} />
       <MatchList jobId={id} />
     </div>
   );

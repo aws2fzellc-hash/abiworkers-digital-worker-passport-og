@@ -37,7 +37,7 @@ export default function JobOrderEdit() {
   };
   const remove = async () => {
     setBusy(true);
-    try { await J.delete(id); refresh(); navigate('/console/jobs'); } finally { setBusy(false); }
+    try { await base44.entities.JobCandidate.deleteMany({ job_order_id: id }); await J.delete(id); refresh(); navigate('/console/jobs'); } finally { setBusy(false); }
   };
 
   return (

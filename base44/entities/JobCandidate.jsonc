@@ -1,0 +1,72 @@
+{
+  "name": "JobCandidate",
+  "type": "object",
+  "properties": {
+    "job_order_id": {
+      "type": "string",
+      "description": "JobOrder id"
+    },
+    "worker_id": {
+      "type": "string",
+      "description": "WorkerPassport id"
+    },
+    "worker_name": {
+      "type": "string"
+    },
+    "worker_uid": {
+      "type": "string"
+    },
+    "match_percent": {
+      "type": "number",
+      "description": "Match score when the worker was added"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Shortlisted",
+        "Submitted to Agency",
+        "Interview",
+        "Selected",
+        "Hired",
+        "Rejected",
+        "Withdrawn"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple",
+        "yellow",
+        "green",
+        "red",
+        "red"
+      ],
+      "default": "Shortlisted"
+    }
+  },
+  "required": [
+    "job_order_id",
+    "worker_id"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

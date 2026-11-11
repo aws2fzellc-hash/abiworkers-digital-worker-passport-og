@@ -4,7 +4,7 @@ import PrivateImage from '@/components/passport/PrivateImage';
 import { ageFrom } from '@/lib/passportSchema';
 import { MATCH_PARTS } from '@/lib/jobOrders';
 
-export default function MatchCard({ worker }) {
+export default function MatchCard({ worker, added, busy, onAdd }) {
   const age = ageFrom(worker.date_of_birth);
   return (
     <Link to={`/console/worker/${worker.id}`} className="flex gap-4 rounded-3xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5">
@@ -30,6 +30,13 @@ export default function MatchCard({ worker }) {
             );
           })}
         </div>
+        <button
+          disabled={added || busy}
+          onClick={(e) => { e.preventDefault(); onAdd(); }}
+          className="mt-4 rounded-full border border-primary px-4 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground disabled:pointer-events-none disabled:border-border disabled:text-muted-foreground"
+        >
+          {added ? 'Added to candidates' : 'Add to candidates'}
+        </button>
       </div>
     </Link>
   );
