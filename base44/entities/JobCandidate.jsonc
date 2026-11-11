@@ -53,6 +53,10 @@
     "reserved_date": {
       "type": "string",
       "description": "When the worker was reserved"
+    },
+    "reserved_until": {
+      "type": "string",
+      "description": "Last day the reservation holds, YYYY-MM-DD"
     }
   },
   "required": [

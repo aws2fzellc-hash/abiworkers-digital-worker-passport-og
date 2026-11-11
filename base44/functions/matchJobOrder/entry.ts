@@ -54,8 +54,8 @@ export default async function(req) {
     const offices = ids.length ? (await base44.entities.WorkerOffice.filter({ worker_id: { $in: ids } }, { limit: 100 })).items : [];
     const statusBy = Object.fromEntries(offices.map((o) => [o.worker_id, o.status]));
 
-    // Workers reserved for another job order are held for it.
-    const held = ids.length ? (await base44.entities.JobCandidate.filter({ worker_id: { $in: ids }, status: 'Reserved', job_order_id: { $ne: job_order_id } }, { limit: 100 })).items : [];
+    // Workers reserved for another job order are held for it until the reservation expires.
+    const held = ids.length ? (await base44.entities.JobCandidate.filter({ worker_id: { $in: ids }, status: 'Reserved', reserved_until: { $gte: new Date().toISOString().slice(0, 10) }, job_order_id: { $ne: job_order_id } }, { limit: 100 })).items : [];
     const reserved = new Set(held.map((c) => c.worker_id));
 
     const matches = top.filter((m) => !TAKEN.includes(statusBy[m.w.id]) && !reserved.has(m.w.id)).slice(0, 30).map(({ w, parts, total }) => ({

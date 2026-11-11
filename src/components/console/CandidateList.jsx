@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { format } from 'date-fns';
+import { addDays, format } from 'date-fns';
+import ReservationExpiry from '@/components/console/ReservationExpiry';
 import { base44 } from '@/api/base44Client';
 import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
@@ -16,9 +17,9 @@ export default function CandidateList({ jobId, job }) {
   const [error, setError] = useState('');
   const setStatus = async (c, status) => {
     setError('');
-    const data = { status, reserved_by: '', reserved_date: '' };
+    const data = { status, reserved_by: '', reserved_date: '', reserved_until: '' };
     if (status === 'Reserved') {
-      const other = (await JobCandidate.filter({ worker_id: c.worker_id, status: 'Reserved', job_order_id: { $ne: jobId } }, { limit: 1 })).items[0];
+      const other = (await JobCandidate.filter({ worker_id: c.worker_id, status: 'Reserved', reserved_until: { $gte: format(new Date(), 'yyyy-MM-dd') }, job_order_id: { $ne: jobId } }, { limit: 1 })).items[0];
       if (other) {
         const job = await base44.entities.JobOrder.get(other.job_order_id);
         return setError(`${c.worker_name || 'This worker'} is already reserved for "${job.title}". Release that reservation first.`);
@@ -26,11 +27,17 @@ export default function CandidateList({ jobId, job }) {
       const me = await base44.auth.me();
       data.reserved_by = me.full_name || me.email;
       data.reserved_date = new Date().toISOString();
+      data.reserved_until = format(addDays(new Date(), 7), 'yyyy-MM-dd');
     }
     await JobCandidate.update(c.id, data);
     refresh();
     qc.invalidateQueries({ queryKey: ['jobMatches'] });
     await log(c, c.status || 'Matched', status);
+  };
+  const setUntil = async (c, reserved_until) => {
+    await JobCandidate.update(c.id, { reserved_until });
+    refresh();
+    qc.invalidateQueries({ queryKey: ['jobMatches'] });
   };
   const log = async (c, from, to) => {
     await logCandidateEvent(job, { id: c.worker_id, name: c.worker_name }, from, to);
@@ -57,6 +64,7 @@ export default function CandidateList({ jobId, job }) {
                   <SelectTrigger className="h-11 bg-card"><SelectValue /></SelectTrigger>
                   <SelectContent>{CANDIDATE_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                 </Select>
+                {c.status === 'Reserved' && <ReservationExpiry candidate={c} onChange={(v) => setUntil(c, v)} />}
               </div>
               <button aria-label="Remove candidate" onClick={() => remove(c)} className="text-muted-foreground transition-colors hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
             </div>
