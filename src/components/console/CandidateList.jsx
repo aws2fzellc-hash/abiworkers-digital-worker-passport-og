@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { format } from 'date-fns';
+import { base44 } from '@/api/base44Client';
 import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -9,13 +12,31 @@ export default function CandidateList({ jobId }) {
   const qc = useQueryClient();
   const { data, isLoading } = useJobCandidates(jobId);
   const refresh = () => qc.invalidateQueries({ queryKey: ['jobCandidates', jobId] });
-  const setStatus = async (c, status) => { await JobCandidate.update(c.id, { status }); refresh(); };
+  const [error, setError] = useState('');
+  const setStatus = async (c, status) => {
+    setError('');
+    const data = { status, reserved_by: '', reserved_date: '' };
+    if (status === 'Reserved') {
+      const other = (await JobCandidate.filter({ worker_id: c.worker_id, status: 'Reserved', job_order_id: { $ne: jobId } }, { limit: 1 })).items[0];
+      if (other) {
+        const job = await base44.entities.JobOrder.get(other.job_order_id);
+        return setError(`${c.worker_name || 'This worker'} is already reserved for "${job.title}". Release that reservation first.`);
+      }
+      const me = await base44.auth.me();
+      data.reserved_by = me.full_name || me.email;
+      data.reserved_date = new Date().toISOString();
+    }
+    await JobCandidate.update(c.id, data);
+    refresh();
+    qc.invalidateQueries({ queryKey: ['jobMatches'] });
+  };
   const remove = async (c) => { await JobCandidate.delete(c.id); refresh(); };
 
   return (
     <section className="mt-10">
       <h2 className="font-heading text-2xl font-light">Candidates</h2>
       <p className="mt-1 text-sm text-muted-foreground">Workers put forward for this job order. Add them from the matches below.</p>
+      {error && <p className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
       {isLoading ? <Loader /> : (
         <div className="mt-5 space-y-3">
           {data.map((c) => (
@@ -23,6 +44,7 @@ export default function CandidateList({ jobId }) {
               <Link to={`/console/worker/${c.worker_id}`} className="min-w-0 flex-1">
                 <p className="font-heading text-lg">{c.worker_name || 'Unnamed applicant'}</p>
                 <p className="text-xs text-muted-foreground">{[c.worker_uid, c.match_percent != null && `${c.match_percent}% match when added`].filter(Boolean).join(' · ')}</p>
+                {c.status === 'Reserved' && c.reserved_date && <p className="mt-1 text-xs font-medium text-primary">Reserved by {c.reserved_by} on {format(new Date(c.reserved_date), 'd MMM yyyy')}</p>}
               </Link>
               <div className="w-full sm:w-56">
                 <Select value={c.status || 'Matched'} onValueChange={(v) => setStatus(c, v)}>

@@ -28,7 +28,7 @@ export default function MatchList({ jobId }) {
     <section className="mt-10">
       <h2 className="font-heading text-2xl font-light">Matching engine</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Ready workers ranked against this job order. Hired, deployed and unavailable workers are left out.
+        Ready workers ranked against this job order. Hired, deployed and unavailable workers, and workers reserved for another job order, are left out.
         {data && ` Best ${data.matches.length} of ${data.considered} considered.`}
       </p>
       {isLoading ? <Loader /> : (

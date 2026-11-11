@@ -45,6 +45,14 @@
         "red"
       ],
       "default": "Matched"
+    },
+    "reserved_by": {
+      "type": "string",
+      "description": "Name of the staff member who reserved the worker"
+    },
+    "reserved_date": {
+      "type": "string",
+      "description": "When the worker was reserved"
     }
   },
   "required": [
