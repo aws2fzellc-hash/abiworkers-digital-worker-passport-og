@@ -16,6 +16,14 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import Mfa from './pages/Mfa';
 import Home from './pages/Home';
+import StaffRoute from '@/components/StaffRoute';
+import PassportEdit from './pages/PassportEdit';
+import Documents from './pages/Documents';
+import Console from './pages/Console';
+import WorkerDetail from './pages/WorkerDetail';
+import Agencies from './pages/Agencies';
+import Team from './pages/Team';
+import Reports from './pages/Reports';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -51,6 +59,17 @@ const AuthenticatedApp = () => {
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route element={<AppShell />}>
           <Route path="/" element={<Home />} />
+          <Route path="/passport/edit" element={<PassportEdit />} />
+          <Route path="/documents/:id" element={<Documents />} />
+          <Route element={<StaffRoute />}>
+            <Route path="/console" element={<Console />} />
+            <Route path="/console/worker/:id" element={<WorkerDetail />} />
+          </Route>
+          <Route element={<StaffRoute adminOnly />}>
+            <Route path="/console/reports" element={<Reports />} />
+            <Route path="/console/agencies" element={<Agencies />} />
+            <Route path="/console/team" element={<Team />} />
+          </Route>
           {/* Add your page Route elements here */}
         </Route>
       </Route>
