@@ -152,14 +152,10 @@
       ]
     },
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "created_by_id": "server-only"
     },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "created_by_id": "server-only"
     },
     "delete": {
       "user_condition": {

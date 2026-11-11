@@ -1,0 +1,147 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+
+// The only writer of worker records. It checks who is saving, applies the change,
+// recalculates completion, the Ready flag and the marketability score, and records history.
+
+const PROFILE_KEYS = ['applicant_source', 'referrer_name', 'agency_name', 'agent_id', 'agency_location', 'location_type', 'visa_status', 'visa_reference_number',
+  'full_name', 'nationality', 'religion', 'date_of_birth', 'place_of_birth', 'marital_status', 'number_of_children', 'children_ages', 'home_address', 'province', 'city',
+  'current_uae_address', 'height_cm', 'weight_kg', 'complexion', 'body_build', 'english_level', 'arabic_level', 'education_level', 'school', 'course', 'certifications',
+  'work_experience', 'skills', 'other_skills', 'mobile_number', 'family_contact_number', 'email', 'facebook_account', 'tiktok_account', 'instagram_account',
+  'health_status', 'known_conditions', 'childhood_history', 'communicable_diseases', 'pregnancy_declaration', 'drug_use_declaration', 'smoking_status',
+  'visible_tattoo', 'hidden_tattoo', 'tattoo_location', 'body_marks', 'family_medical_history', 'home_medical_file', 'inbound_medical_file', 'uae_medical_file',
+  'passport_file', 'passport_number', 'passport_place_of_issue', 'passport_date_issued', 'passport_expiry_date', 'labour_id', 'labour_issue_date', 'labour_expiry_date',
+  'labour_card_file', 'labour_documents_file', 'emirates_id_number', 'emirates_id_file', 'insurance_id', 'insurance_effectivity_date', 'insurance_expiry_date',
+  'insurance_card_file', 'bank_name', 'bank_branch', 'bank_account_number', 'iban_number', 'profile_picture', 'full_body_picture', 'intro_video_link', 'documents',
+  'emergency_name', 'emergency_relationship', 'emergency_telephone', 'emergency_mobile', 'emergency_address', 'emergency_country',
+  'preferred_positions', 'preferred_location', 'expected_salary', 'living_arrangement', 'preferred_day_off', 'preference_notes'];
+
+const OFFICE_KEYS = ['status', 'remarks', 'info_request', 'documents_verified', 'approved', 'sharing_authorized', 'availability_status', 'available_from',
+  'availability_notes', 'home_medical_status', 'inbound_medical_status', 'uae_medical_status', 'package_name', 'designation', 'position', 'contract_period',
+  'basic_salary', 'accommodation', 'transportation', 'phone_allowance', 'ticket_allowance', 'other_allowance', 'mol_number', 'visa_type', 'visa_issue_date',
+  'visa_expiry_date', 'center_arrival_date', 'uae_entry_date'];
+const ADMIN_ONLY = ['approved', 'sharing_authorized'];
+const SALARY_KEYS = ['basic_salary', 'accommodation', 'transportation', 'phone_allowance', 'ticket_allowance', 'other_allowance'];
+
+// Keep in sync with the required fields in src/lib/passportSchema.js
+const REQUIRED = ['applicant_source', 'location_type', 'full_name', 'nationality', 'date_of_birth', 'marital_status', 'home_address', 'english_level',
+  'education_level', 'mobile_number', 'health_status', 'passport_file', 'passport_number', 'passport_expiry_date', 'profile_picture', 'full_body_picture',
+  'emergency_name', 'emergency_mobile', 'preferred_positions'];
+
+const ENGLISH = { Basic: 4, Intermediate: 8, Fluent: 12 };
+const ARABIC = { Basic: 3, Intermediate: 6, Fluent: 8 };
+const EDUCATION = { 'High School Undergraduate': 3, 'High School Graduate': 5, Vocational: 6, 'College Undergraduate': 7, 'College Level': 8, 'College Graduate': 10 };
+
+const filled = (v) => (Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.keys(v).length > 0 : v !== undefined && v !== null && v !== '');
+const norm = (v) => (v === '' || v === undefined ? null : v);
+const show = (key, v) => {
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  if (!filled(v)) return '';
+  if (/(_file|_picture)$/.test(key)) return 'On file';
+  if (Array.isArray(v)) return typeof v[0] === 'object' ? `${v.length} record(s)` : v.join(', ');
+  if (typeof v === 'object') return Object.entries(v).filter(([, n]) => n > 0).map(([s, n]) => `${s} ${n}`).join(', ');
+  return String(v).slice(0, 300);
+};
+
+function marketability(p, o) {
+  const months = (p.work_experience || []).reduce((s, e) => s + (Number(e.months) || 0), 0);
+  const skillSum = Object.values(p.skills || {}).reduce((s, n) => s + Math.max(0, Math.min(3, Number(n) || 0)), 0);
+  const breakdown = {
+    experience: Math.round(Math.min(months / 60, 1) * 30),
+    skills: Math.round(Math.min(skillSum / 21, 1) * 25),
+    languages: (ENGLISH[p.english_level] || 0) + (ARABIC[p.arabic_level] || 0),
+    education: EDUCATION[p.education_level] || 0,
+    extras: (p.location_type === 'Inside UAE' ? 5 : 0) + (p.intro_video_link ? 5 : 0) + (o.documents_verified ? 5 : 0),
+  };
+  return { total: Object.values(breakdown).reduce((s, n) => s + n, 0), breakdown };
+}
+
+function newIds() {
+  const n = String(Date.now()).slice(-7) + Math.floor(10 + Math.random() * 90);
+  return {
+    application_number: `APP-${new Date().getFullYear()}-${n}`, employee_number: `EMP-${n}`, worker_uid: `ABW-${n}`,
+    hr_code: `HR-${n.slice(-6)}`, application_date: new Date().toISOString().slice(0, 10),
+  };
+}
+
+export default async function(req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const body = await req.json().catch(() => ({}));
+    const { action, worker_id } = body;
+    const patch = body.patch && typeof body.patch === 'object' && !Array.isArray(body.patch) ? body.patch : {};
+    const db = base44.asServiceRole.entities;
+    const staff = user.role === 'admin';
+    const fullAdmin = staff && user.staff_type === 'admin';
+
+    if (action === 'ensure') {
+      if (staff) return Response.json({ error: 'Staff accounts do not have a worker passport' }, { status: 403 });
+      const existing = await db.WorkerPassport.filter({ owner_user_id: user.id });
+      if (existing.length) return Response.json({ passport: existing[0] });
+      const passport = await db.WorkerPassport.create({
+        ...newIds(), owner_user_id: user.id, full_name: user.full_name || '', name_search: (user.full_name || '').toLowerCase(),
+        email: user.email, completion_percent: 0, is_ready: false, marketability_score: 0,
+      });
+      return Response.json({ passport });
+    }
+
+    if (action !== 'profile' && action !== 'office') return Response.json({ error: 'Unknown action' }, { status: 400 });
+    if (!worker_id) return Response.json({ error: 'worker_id is required' }, { status: 400 });
+    if (JSON.stringify(patch).length > 200000) return Response.json({ error: 'Too much data in one save' }, { status: 400 });
+
+    const passport = await db.WorkerPassport.get(worker_id).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+    if (!passport) return Response.json({ error: 'Worker not found' }, { status: 404 });
+    const owner = passport.owner_user_id === user.id;
+    if (action === 'profile' && !owner && !staff) return Response.json({ error: 'Forbidden' }, { status: 403 });
+    if (action === 'office' && !staff) return Response.json({ error: 'Forbidden' }, { status: 403 });
+
+    const office = (await db.WorkerOffice.filter({ worker_id }))[0] || null;
+    const before = action === 'profile' ? passport : (office || {});
+    const allowed = action === 'profile' ? PROFILE_KEYS : OFFICE_KEYS.filter((k) => fullAdmin || !ADMIN_ONLY.includes(k));
+    const clean = {};
+    for (const k of allowed) {
+      if (k in patch && JSON.stringify(norm(before[k])) !== JSON.stringify(norm(patch[k]))) clean[k] = patch[k];
+    }
+    const changes = Object.keys(clean).map((k) => ({ field: k, from: show(k, before[k]), to: show(k, clean[k]) }));
+
+    const p = action === 'profile' ? { ...passport, ...clean } : passport;
+    const signing = action === 'profile' && patch.consent_accepted === true && !passport.consent_accepted;
+    if (signing) {
+      if (!owner) return Response.json({ error: 'Only the applicant can sign the declaration' }, { status: 403 });
+      if (!p.full_name) return Response.json({ error: 'Full name is required before signing' }, { status: 400 });
+      Object.assign(clean, { consent_accepted: true, consent_name: p.full_name, consent_timestamp: new Date().toISOString() });
+      Object.assign(p, clean);
+      changes.push({ field: 'consent_accepted', from: 'No', to: 'Yes' });
+    }
+
+    const o = action === 'office' ? { ...(office || {}), ...clean } : (office || {});
+    const officeFields = action === 'office' ? { ...clean, total_salary: SALARY_KEYS.reduce((s, k) => s + (Number(o[k]) || 0), 0) } : null;
+    if (officeFields && clean.approved === true) Object.assign(officeFields, { approved_by: user.email, approved_date: new Date().toISOString() });
+
+    const missing = REQUIRED.filter((k) => !filled(p[k])).length + (p.consent_accepted ? 0 : 1);
+    const percent = Math.round(((REQUIRED.length + 1 - missing) / (REQUIRED.length + 1)) * 100);
+    const score = marketability(p, o);
+    const index = {
+      completion_percent: percent, is_ready: percent === 100 && !!o.documents_verified, name_search: (p.full_name || '').toLowerCase(),
+      marketability_score: score.total, marketability_breakdown: score.breakdown,
+      ...(o.availability_status ? { availability_status: o.availability_status } : {}),
+    };
+
+    await db.WorkerPassport.update(worker_id, { ...(action === 'profile' ? clean : {}), ...index });
+    if (officeFields) {
+      if (office) await db.WorkerOffice.update(office.id, officeFields);
+      else await db.WorkerOffice.create({ status: 'Available', ...officeFields, worker_id, applicant_user_id: passport.owner_user_id });
+    }
+    if (changes.length) {
+      await db.ChangeLog.create({
+        worker_id, worker_name: p.full_name || '', area: action === 'profile' ? 'Profile' : 'Office record', changes,
+        actor_name: user.full_name || user.email, actor_email: user.email, actor_role: staff ? (fullAdmin ? 'Admin' : 'Recruiter') : 'Applicant',
+      });
+    }
+    return Response.json({ passport: { ...p, ...index }, changed: changes.length });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}

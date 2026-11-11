@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
+import { fieldLabel } from '@/lib/audit';
 
 export default function HistoryPanel({ workerId }) {
   const history = useInfiniteQuery({
@@ -26,7 +27,7 @@ export default function HistoryPanel({ workerId }) {
             <ul className="mt-3 space-y-1.5 text-sm">
               {e.changes.map((c, i) => (
                 <li key={i} className="break-words">
-                  <span className="text-muted-foreground">{c.field}:</span> {c.from || 'empty'} <span className="text-accent">→</span> {c.to || 'empty'}
+                  <span className="text-muted-foreground">{fieldLabel(c.field)}:</span> {c.from || 'empty'} <span className="text-accent">→</span> {c.to || 'empty'}
                 </li>
               ))}
             </ul>

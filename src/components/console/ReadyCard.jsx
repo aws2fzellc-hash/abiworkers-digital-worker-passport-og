@@ -23,6 +23,7 @@ export default function ReadyCard({ worker, office }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <p className="font-heading text-xl">{worker.full_name || 'Unnamed applicant'}</p>
+          <span className="rounded-full border border-accent px-2.5 py-1 text-[11px]">Score {worker.marketability_score ?? 0}</span>
           <span className={`rounded-full px-2.5 py-1 text-[11px] ${worker.is_ready ? 'bg-primary text-primary-foreground' : 'bg-accent/20 text-accent-foreground'}`}>
             {worker.is_ready ? 'Ready' : 'Awaiting verification'}
           </span>

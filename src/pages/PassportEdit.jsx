@@ -1,17 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Check, Loader2 } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import Loader from '@/components/Loader';
 import SectionForm from '@/components/form/SectionForm';
 import Declaration from '@/components/form/Declaration';
 import useMe from '@/hooks/useMe';
-import { useMyPassport, usePassport, useOffice } from '@/hooks/usePassport';
-import { logChanges } from '@/lib/audit';
+import { useMyPassport, usePassport } from '@/hooks/usePassport';
+import { saveWorker } from '@/lib/workerApi';
 import { isStaff } from '@/lib/roles';
-import { SECTIONS, computeCompletion, sectionDone } from '@/lib/passportSchema';
+import { SECTIONS, sectionDone } from '@/lib/passportSchema';
 
 export default function PassportEdit() {
   const [params, setParams] = useSearchParams();
@@ -28,13 +27,11 @@ export default function PassportEdit() {
   const [dirty, setDirty] = useState({});
   const [saving, setSaving] = useState(false);
 
-  const office = useOffice(passport?.id);
-  const baseline = useRef(null);
 
-  useEffect(() => { if (passport && !data) { setData(passport); baseline.current = passport; } }, [passport, data]);
+  useEffect(() => { if (passport && !data) setData(passport); }, [passport, data]);
 
   if (me && staff && !id) return <Navigate to="/console" replace />;
-  if (!data || !me || office.isLoading) return <Loader />;
+  if (!data) return <Loader />;
 
   const section = SECTIONS[step];
   const isLast = step === SECTIONS.length - 1;
@@ -43,15 +40,10 @@ export default function PassportEdit() {
   const goTo = (i) => { setParams({ ...(id ? { id } : {}), step: String(i) }); window.scrollTo(0, 0); };
 
   const save = async (extra = {}) => {
-    const next = { ...data, ...extra };
-    const c = computeCompletion(next, office.data);
-    const patch = { ...dirty, ...extra, completion_percent: c.percent, is_ready: c.isReady, name_search: (next.full_name || '').toLowerCase() };
     setSaving(true);
     try {
-      await base44.entities.WorkerPassport.update(data.id, patch);
-      await logChanges({ me, workerId: data.id, workerName: next.full_name, area: 'Profile', before: baseline.current, patch });
-      baseline.current = { ...next, ...patch };
-      setData({ ...next, ...patch });
+      const saved = await saveWorker({ action: 'profile', worker_id: data.id, patch: { ...dirty, ...extra } });
+      setData(saved.passport);
       setDirty({});
       ['passport', 'myPassport', 'workers', 'workerCounts', 'history', 'readyPool'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
     } finally {
@@ -60,7 +52,7 @@ export default function PassportEdit() {
   };
   const next = async () => { await save(); if (isLast) navigate(home); else goTo(step + 1); };
   const sign = async () => {
-    await save({ consent_accepted: true, consent_name: data.full_name, consent_timestamp: new Date().toISOString() });
+    await save({ consent_accepted: true });
     navigate(home);
   };
 

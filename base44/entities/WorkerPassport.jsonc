@@ -2,6 +2,10 @@
   "name": "WorkerPassport",
   "type": "object",
   "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "User id of the applicant this passport belongs to, set by the server"
+    },
     "application_number": {
       "type": "string"
     },
@@ -377,18 +381,27 @@
     },
     "is_ready": {
       "type": "boolean",
-      "description": "Profile 100% complete, signed, and documents verified by staff"
+      "description": "Profile 100% complete, signed, and documents verified by staff. Set by the server."
+    },
+    "marketability_score": {
+      "type": "number",
+      "description": "0-100, set by the server"
+    },
+    "marketability_breakdown": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "availability_status": {
+      "type": "string",
+      "description": "Copy of the staff-set availability, for filtering"
     }
   },
   "required": [],
   "rls": {
-    "create": {
-      "created_by_id": "{{user.id}}"
-    },
     "read": {
       "$or": [
         {
-          "created_by_id": "{{user.id}}"
+          "data.owner_user_id": "{{user.id}}"
         },
         {
           "user_condition": {
@@ -397,17 +410,11 @@
         }
       ]
     },
+    "create": {
+      "created_by_id": "server-only"
+    },
     "update": {
-      "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "created_by_id": "server-only"
     },
     "delete": {
       "user_condition": {

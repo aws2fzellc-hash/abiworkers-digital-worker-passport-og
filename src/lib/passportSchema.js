@@ -203,14 +203,3 @@ export function formatValue(field, data) {
   if (Array.isArray(v)) return v.join(', ');
   return v === undefined || v === null ? '' : String(v);
 }
-
-export function generateIds() {
-  const n = String(Date.now()).slice(-7) + Math.floor(10 + Math.random() * 90);
-  return {
-    application_number: `APP-${new Date().getFullYear()}-${n}`,
-    employee_number: `EMP-${n}`,
-    worker_uid: `ABW-${n}`,
-    hr_code: `HR-${n.slice(-6)}`,
-    application_date: format(new Date(), 'yyyy-MM-dd'),
-  };
-}

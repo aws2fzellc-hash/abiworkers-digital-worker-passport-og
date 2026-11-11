@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2, Check } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import SectionForm from '@/components/form/SectionForm';
-import { OFFICE_SECTIONS, totalSalary, computeCompletion } from '@/lib/passportSchema';
-import { logChanges } from '@/lib/audit';
-
-const O = base44.entities.WorkerOffice;
+import { OFFICE_SECTIONS } from '@/lib/passportSchema';
+import { saveWorker } from '@/lib/workerApi';
 
 export default function OfficePanel({ passport, office, me, canAdmin }) {
   const qc = useQueryClient();
@@ -18,17 +15,9 @@ export default function OfficePanel({ passport, office, me, canAdmin }) {
   const change = (key, val) => { setSaved(false); setData((d) => ({ ...d, [key]: val })); setDirty((d) => ({ ...d, [key]: val })); };
 
   const save = async () => {
-    const patch = { ...dirty, total_salary: totalSalary(data) };
-    if (dirty.approved) Object.assign(patch, { approved_by: me.email, approved_date: new Date().toISOString() });
     setSaving(true);
     try {
-      if (office) await O.update(office.id, patch);
-      else await O.create({ status: 'Available', ...patch, worker_id: passport.id, applicant_user_id: passport.created_by_id });
-      await logChanges({ me, workerId: passport.id, workerName: passport.full_name, area: 'Office record', before: office || {}, patch });
-      if ('documents_verified' in dirty) {
-        const { isReady } = computeCompletion(passport, { documents_verified: data.documents_verified });
-        await base44.entities.WorkerPassport.update(passport.id, { is_ready: isReady });
-      }
+      await saveWorker({ action: 'office', worker_id: passport.id, patch: dirty });
       setDirty({});
       setSaved(true);
       ['office', 'workers', 'passport', 'workerCounts', 'history', 'readyPool'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
