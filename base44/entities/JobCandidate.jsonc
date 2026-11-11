@@ -57,6 +57,10 @@
     "reserved_until": {
       "type": "string",
       "description": "Last day the reservation holds, YYYY-MM-DD"
+    },
+    "reserved_reason": {
+      "type": "string",
+      "description": "Why the worker is being held for this job order"
     }
   },
   "required": [

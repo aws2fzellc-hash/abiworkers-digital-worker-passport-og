@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addDays, format } from 'date-fns';
 import ReservationExpiry from '@/components/console/ReservationExpiry';
+import ReservationReason from '@/components/console/ReservationReason';
 import { base44 } from '@/api/base44Client';
 import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
@@ -17,7 +18,7 @@ export default function CandidateList({ jobId, job }) {
   const [error, setError] = useState('');
   const setStatus = async (c, status) => {
     setError('');
-    const data = { status, reserved_by: '', reserved_date: '', reserved_until: '' };
+    const data = { status, reserved_by: '', reserved_date: '', reserved_until: '', reserved_reason: '' };
     if (status === 'Reserved') {
       const other = (await JobCandidate.filter({ worker_id: c.worker_id, status: 'Reserved', reserved_until: { $gte: format(new Date(), 'yyyy-MM-dd') }, job_order_id: { $ne: jobId } }, { limit: 1 })).items[0];
       if (other) {
@@ -38,6 +39,10 @@ export default function CandidateList({ jobId, job }) {
     await JobCandidate.update(c.id, { reserved_until });
     refresh();
     qc.invalidateQueries({ queryKey: ['jobMatches'] });
+  };
+  const setReason = async (c, reserved_reason) => {
+    await JobCandidate.update(c.id, { reserved_reason });
+    refresh();
   };
   const log = async (c, from, to) => {
     await logCandidateEvent(job, { id: c.worker_id, name: c.worker_name }, from, to);
@@ -65,6 +70,7 @@ export default function CandidateList({ jobId, job }) {
                   <SelectContent>{CANDIDATE_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                 </Select>
                 {c.status === 'Reserved' && <ReservationExpiry candidate={c} onChange={(v) => setUntil(c, v)} />}
+                {c.status === 'Reserved' && <ReservationReason candidate={c} onChange={(v) => setReason(c, v)} />}
               </div>
               <button aria-label="Remove candidate" onClick={() => remove(c)} className="text-muted-foreground transition-colors hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
             </div>
