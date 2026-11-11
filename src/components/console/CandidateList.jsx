@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { addDays, format } from 'date-fns';
 import ReservationExpiry from '@/components/console/ReservationExpiry';
 import ReservationReason from '@/components/console/ReservationReason';
+import ReserveForm from '@/components/console/ReserveForm';
 import { base44 } from '@/api/base44Client';
 import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
@@ -16,8 +17,10 @@ export default function CandidateList({ jobId, job }) {
   const { data, isLoading } = useJobCandidates(jobId);
   const refresh = () => qc.invalidateQueries({ queryKey: ['jobCandidates', jobId] });
   const [error, setError] = useState('');
-  const setStatus = async (c, status) => {
+  const [pending, setPending] = useState(null);
+  const setStatus = async (c, status, reason = '') => {
     setError('');
+    setPending(null);
     const data = { status, reserved_by: '', reserved_date: '', reserved_until: '', reserved_reason: '' };
     if (status === 'Reserved') {
       const other = (await JobCandidate.filter({ worker_id: c.worker_id, status: 'Reserved', reserved_until: { $gte: format(new Date(), 'yyyy-MM-dd') }, job_order_id: { $ne: jobId } }, { limit: 1 })).items[0];
@@ -29,6 +32,7 @@ export default function CandidateList({ jobId, job }) {
       data.reserved_by = me.full_name || me.email;
       data.reserved_date = new Date().toISOString();
       data.reserved_until = format(addDays(new Date(), 7), 'yyyy-MM-dd');
+      data.reserved_reason = reason;
     }
     await JobCandidate.update(c.id, data);
     refresh();
@@ -66,10 +70,11 @@ export default function CandidateList({ jobId, job }) {
                 {c.status === 'Reserved' && c.reserved_date && <p className="mt-1 text-xs font-medium text-primary">Reserved by {c.reserved_by} on {format(new Date(c.reserved_date), 'd MMM yyyy')}</p>}
               </Link>
               <div className="w-full sm:w-56">
-                <Select value={c.status || 'Matched'} onValueChange={(v) => setStatus(c, v)}>
+                <Select value={c.status || 'Matched'} onValueChange={(v) => (v === 'Reserved' ? setPending(c.id) : setStatus(c, v))}>
                   <SelectTrigger className="h-11 bg-card"><SelectValue /></SelectTrigger>
                   <SelectContent>{CANDIDATE_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                 </Select>
+                {pending === c.id && <ReserveForm onReserve={(reason) => setStatus(c, 'Reserved', reason)} onCancel={() => setPending(null)} />}
                 {c.status === 'Reserved' && <ReservationExpiry candidate={c} onChange={(v) => setUntil(c, v)} />}
                 {c.status === 'Reserved' && <ReservationReason candidate={c} onChange={(v) => setReason(c, v)} />}
               </div>
