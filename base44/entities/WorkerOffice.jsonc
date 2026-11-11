@@ -15,22 +15,20 @@
       "enum": [
         "Available",
         "Selected",
-        "Chosen",
         "Hired",
         "Deployed",
-        "Resigned",
+        "Cancelled",
         "Back Out",
-        "Cancelled"
+        "Resigned"
       ],
       "enumColors": [
         "green",
         "blue",
-        "purple",
         "yellow",
         "pink",
-        "gray",
         "red",
-        "red"
+        "red",
+        "gray"
       ],
       "default": "Available"
     },

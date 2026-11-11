@@ -25,7 +25,7 @@ export default function CandidateList({ jobId }) {
                 <p className="text-xs text-muted-foreground">{[c.worker_uid, c.match_percent != null && `${c.match_percent}% match when added`].filter(Boolean).join(' · ')}</p>
               </Link>
               <div className="w-full sm:w-56">
-                <Select value={c.status || 'Shortlisted'} onValueChange={(v) => setStatus(c, v)}>
+                <Select value={c.status || 'Matched'} onValueChange={(v) => setStatus(c, v)}>
                   <SelectTrigger className="h-11 bg-card"><SelectValue /></SelectTrigger>
                   <SelectContent>{CANDIDATE_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                 </Select>

@@ -23,24 +23,28 @@
     "status": {
       "type": "string",
       "enum": [
+        "Matched",
         "Shortlisted",
         "Submitted to Agency",
-        "Interview",
+        "Interview Requested",
+        "Interview Scheduled",
         "Selected",
-        "Hired",
-        "Rejected",
-        "Withdrawn"
+        "Reserved",
+        "Withdrawn",
+        "Rejected"
       ],
       "enumColors": [
         "gray",
         "blue",
+        "blue",
+        "purple",
         "purple",
         "yellow",
         "green",
         "red",
         "red"
       ],
-      "default": "Shortlisted"
+      "default": "Matched"
     }
   },
   "required": [

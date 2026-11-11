@@ -2,7 +2,7 @@ import { differenceInYears, format } from 'date-fns';
 
 export const SKILLS = ['Cooking', 'Babysitting', 'Tutoring', 'Driving', 'Swimming', 'Crafting', 'Ironing', 'Washing', 'Cleaning', 'Elderly Care', 'Caregiving', 'Pet Care', 'Gardening', 'Hospitality'];
 export const SKILL_LEVELS = ['No Experience', 'Basic', 'Intermediate', 'Expert'];
-export const STATUSES = ['Available', 'Selected', 'Chosen', 'Hired', 'Deployed', 'Resigned', 'Back Out', 'Cancelled'];
+export const STATUSES = ['Available', 'Selected', 'Hired', 'Deployed', 'Cancelled', 'Back Out', 'Resigned'];
 export const PREFERRED_POSITIONS = ['Housemaid', 'Nanny', 'Cook', 'Driver', 'Caregiver', 'Elderly Care', 'Cleaner', 'Gardener', 'Tutor'];
 export const LIVING_ARRANGEMENTS = ['Live-in', 'Live-out', 'Either'];
 const LEVELS = ['Basic', 'Intermediate', 'Fluent'];

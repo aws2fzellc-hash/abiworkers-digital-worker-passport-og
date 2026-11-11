@@ -17,7 +17,7 @@ export default function MatchList({ jobId }) {
   const add = async (w) => {
     setAdding(w.id);
     try {
-      await JobCandidate.create({ job_order_id: jobId, worker_id: w.id, worker_name: w.full_name, worker_uid: w.worker_uid, match_percent: w.match, status: 'Shortlisted' });
+      await JobCandidate.create({ job_order_id: jobId, worker_id: w.id, worker_name: w.full_name, worker_uid: w.worker_uid, match_percent: w.match, status: 'Matched' });
       await qc.invalidateQueries({ queryKey: ['jobCandidates', jobId] });
     } finally {
       setAdding('');
