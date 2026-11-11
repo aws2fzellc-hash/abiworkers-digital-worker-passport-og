@@ -5,6 +5,8 @@ import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import Loader from '@/components/Loader';
+import AgencyMetrics from '@/components/console/AgencyMetrics';
+import useAgencyMetrics from '@/hooks/useAgencyMetrics';
 
 const A = base44.entities.Agency;
 const FIELDS = [['name', 'Agency name'], ['location', 'Location'], ['contact_person', 'Contact person'], ['phone', 'Phone'], ['email', 'Email']];
@@ -14,10 +16,7 @@ export default function Agencies() {
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
   const { data, isLoading } = useQuery({ queryKey: ['agencies'], queryFn: async () => (await A.filter({}, { sort: '-created_date', limit: 100 })).items });
-  const jobs = useQuery({
-    queryKey: ['jobCounts'],
-    queryFn: async () => Object.fromEntries((await base44.entities.JobOrder.aggregate({ groupBy: 'agency_id' })).rows.map((r) => [r.agency_id, r.count])),
-  });
+  const metrics = useAgencyMetrics();
   const refresh = () => qc.invalidateQueries({ queryKey: ['agencies'] });
 
   const add = async (e) => {
@@ -40,13 +39,15 @@ export default function Agencies() {
       {isLoading ? <Loader /> : (
         <div className="mt-6 space-y-3">
           {data.map((a) => (
-            <div key={a.id} className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5">
-              <div className="min-w-0">
-                <p className="font-heading text-lg">{a.name}</p>
-                <p className="truncate text-sm text-muted-foreground">{[a.location, a.contact_person, a.phone, a.email].filter(Boolean).join(' · ') || 'No details'}</p>
+            <div key={a.id} className="rounded-2xl border border-border bg-card p-5">
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="font-heading text-lg">{a.name}</p>
+                  <p className="truncate text-sm text-muted-foreground">{[a.location, a.contact_person, a.phone, a.email].filter(Boolean).join(' · ') || 'No details'}</p>
+                </div>
+                <button aria-label="Delete agency" onClick={() => remove(a.id)} className="text-muted-foreground transition-colors hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
               </div>
-              <span className="ml-auto shrink-0 text-xs text-muted-foreground">{jobs.data?.[a.id] || 0} job orders</span>
-              <button aria-label="Delete agency" onClick={() => remove(a.id)} className="text-muted-foreground transition-colors hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+              <AgencyMetrics agency={a} metrics={metrics.data} />
             </div>
           ))}
           {data.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">No agencies yet.</p>}
