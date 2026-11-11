@@ -6,6 +6,7 @@ import ReadinessPanel from '@/components/passport/ReadinessPanel';
 import SectionChecklist from '@/components/passport/SectionChecklist';
 import OfficePanel from '@/components/console/OfficePanel';
 import HistoryPanel from '@/components/console/HistoryPanel';
+import SubmissionHistory from '@/components/console/SubmissionHistory';
 import ScorePanel from '@/components/console/ScorePanel';
 import useMe from '@/hooks/useMe';
 import { usePassport, useOffice } from '@/hooks/usePassport';
@@ -36,6 +37,7 @@ export default function WorkerDetail() {
       <ScorePanel passport={passport} />
       <OfficePanel key={office.data?.id || 'new'} passport={passport} office={office.data} me={me} canAdmin={isFullAdmin(me)} />
       <SectionChecklist passport={passport} editBase={`/passport/edit?id=${id}&`} />
+      <SubmissionHistory filter={{ worker_id: id }} />
       <HistoryPanel workerId={id} />
     </div>
   );

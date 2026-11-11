@@ -1,0 +1,56 @@
+{
+  "name": "CandidateEvent",
+  "type": "object",
+  "properties": {
+    "job_order_id": {
+      "type": "string",
+      "description": "JobOrder id"
+    },
+    "job_title": {
+      "type": "string"
+    },
+    "agency_name": {
+      "type": "string"
+    },
+    "worker_id": {
+      "type": "string",
+      "description": "WorkerPassport id"
+    },
+    "worker_name": {
+      "type": "string"
+    },
+    "from_status": {
+      "type": "string",
+      "description": "Empty when the worker was first added"
+    },
+    "to_status": {
+      "type": "string",
+      "description": "New candidate status, or Removed"
+    },
+    "actor_name": {
+      "type": "string",
+      "description": "Staff member who made the change"
+    }
+  },
+  "required": [
+    "job_order_id",
+    "worker_id",
+    "to_status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "created_by_id": "server-only"
+    },
+    "delete": false
+  }
+}

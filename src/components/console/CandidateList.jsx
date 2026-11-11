@@ -6,9 +6,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Loader from '@/components/Loader';
+import { logCandidateEvent } from '@/lib/candidateHistory';
 import useJobCandidates, { JobCandidate, CANDIDATE_STATUSES } from '@/hooks/useJobCandidates';
 
-export default function CandidateList({ jobId }) {
+export default function CandidateList({ jobId, job }) {
   const qc = useQueryClient();
   const { data, isLoading } = useJobCandidates(jobId);
   const refresh = () => qc.invalidateQueries({ queryKey: ['jobCandidates', jobId] });
@@ -29,8 +30,13 @@ export default function CandidateList({ jobId }) {
     await JobCandidate.update(c.id, data);
     refresh();
     qc.invalidateQueries({ queryKey: ['jobMatches'] });
+    await log(c, c.status || 'Matched', status);
   };
-  const remove = async (c) => { await JobCandidate.delete(c.id); refresh(); };
+  const log = async (c, from, to) => {
+    await logCandidateEvent(job, { id: c.worker_id, name: c.worker_name }, from, to);
+    qc.invalidateQueries({ queryKey: ['candidateHistory'] });
+  };
+  const remove = async (c) => { await JobCandidate.delete(c.id); refresh(); await log(c, c.status || 'Matched', 'Removed'); };
 
   return (
     <section className="mt-10">

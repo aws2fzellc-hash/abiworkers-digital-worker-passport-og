@@ -3,9 +3,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import Loader from '@/components/Loader';
 import MatchCard from '@/components/console/MatchCard';
+import { logCandidateEvent } from '@/lib/candidateHistory';
 import useJobCandidates, { JobCandidate } from '@/hooks/useJobCandidates';
 
-export default function MatchList({ jobId }) {
+export default function MatchList({ jobId, job }) {
   const qc = useQueryClient();
   const [adding, setAdding] = useState('');
   const candidates = useJobCandidates(jobId);
@@ -18,6 +19,8 @@ export default function MatchList({ jobId }) {
     setAdding(w.id);
     try {
       await JobCandidate.create({ job_order_id: jobId, worker_id: w.id, worker_name: w.full_name, worker_uid: w.worker_uid, match_percent: w.match, status: 'Matched' });
+      await logCandidateEvent(job, { id: w.id, name: w.full_name }, '', 'Matched');
+      qc.invalidateQueries({ queryKey: ['candidateHistory'] });
       await qc.invalidateQueries({ queryKey: ['jobCandidates', jobId] });
     } finally {
       setAdding('');
