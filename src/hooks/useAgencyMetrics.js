@@ -5,6 +5,7 @@ const { JobOrder, CandidateEvent } = base44.entities;
 const byKey = (res, key) => Object.fromEntries(res.rows.map((r) => [r[key], r.count]));
 // One row per agency and worker, so the number of rows is the number of different workers.
 const uniqueWorkers = (res) => res.rows.reduce((m, r) => ({ ...m, [r.agency_name]: (m[r.agency_name] || 0) + 1 }), {});
+const totalEvents = (res) => res.rows.reduce((m, r) => ({ ...m, [r.agency_name]: (m[r.agency_name] || 0) + r.count }), {});
 
 // Per-agency counts: job orders by agency id, candidate movements by agency name.
 export default function useAgencyMetrics() {
@@ -20,7 +21,7 @@ export default function useAgencyMetrics() {
       ]);
       return {
         orders: byKey(orders, 'agency_id'), filled: byKey(filled, 'agency_id'),
-        submitted: uniqueWorkers(submitted), selected: uniqueWorkers(selected),
+        submitted: uniqueWorkers(submitted), selected: uniqueWorkers(selected), submissionEvents: totalEvents(submitted),
       };
     },
   });

@@ -4,12 +4,13 @@ export default function AgencyMetrics({ agency, metrics }) {
   const stats = [
     ['Job orders', metrics?.orders[agency.id] || 0],
     ['Filled', metrics?.filled[agency.id] || 0],
+    ['Total submission events', metrics?.submissionEvents[agency.name] || 0],
     ['Unique workers submitted', submitted],
     ['Unique workers selected', selected],
     ['Selection rate', submitted ? `${Math.min(100, Math.round((selected / submitted) * 100))}%` : '–'],
   ];
   return (
-    <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 sm:grid-cols-5">
+    <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 sm:grid-cols-3 lg:grid-cols-6">
       {stats.map(([label, value]) => (
         <div key={label}>
           <p className="font-heading text-2xl font-light">{value}</p>
