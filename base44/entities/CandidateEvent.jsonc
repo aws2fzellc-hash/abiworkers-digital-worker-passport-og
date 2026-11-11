@@ -25,7 +25,15 @@
     },
     "to_status": {
       "type": "string",
-      "description": "New candidate status, or Removed"
+      "description": "New candidate status, Removed, or Expiry changed"
+    },
+    "expiry_from": {
+      "type": "string",
+      "description": "Previous reservation expiry, YYYY-MM-DD"
+    },
+    "expiry_to": {
+      "type": "string",
+      "description": "Reservation expiry set by this step, YYYY-MM-DD"
     },
     "actor_name": {
       "type": "string",

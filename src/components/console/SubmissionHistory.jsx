@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
+import { formatDate } from '@/lib/passportSchema';
 
 export default function SubmissionHistory({ filter, showWorker }) {
   const history = useInfiniteQuery({
@@ -24,7 +25,10 @@ export default function SubmissionHistory({ filter, showWorker }) {
               <p className="text-xs text-muted-foreground">{format(new Date(e.created_date), "d MMM yyyy 'at' HH:mm")}</p>
             </div>
             <p className="mt-2 text-sm">
-              {e.from_status ? <>{e.from_status} <span className="text-accent">→</span> {e.to_status}</> : `Added as ${e.to_status}`}
+              {e.to_status === 'Expiry changed'
+                ? <>Reservation expiry: {formatDate(e.expiry_from) || 'none'} <span className="text-accent">→</span> {formatDate(e.expiry_to)}</>
+                : e.from_status ? <>{e.from_status} <span className="text-accent">→</span> {e.to_status}</> : `Added as ${e.to_status}`}
+              {e.to_status === 'Reserved' && e.expiry_to && ` · held until ${formatDate(e.expiry_to)}`}
               <span className="text-muted-foreground"> · by {e.actor_name}</span>
             </p>
           </div>

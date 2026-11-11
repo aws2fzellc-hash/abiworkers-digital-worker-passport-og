@@ -1,7 +1,7 @@
 import { base44 } from '@/api/base44Client';
 
 // Records one step of a worker's journey on a job order.
-export async function logCandidateEvent(job, worker, from, to) {
+export async function logCandidateEvent(job, worker, from, to, extra) {
   const me = await base44.auth.me();
   await base44.entities.CandidateEvent.create({
     job_order_id: job.id,
@@ -12,5 +12,6 @@ export async function logCandidateEvent(job, worker, from, to) {
     from_status: from,
     to_status: to,
     actor_name: me.full_name || me.email,
+    ...extra,
   });
 }

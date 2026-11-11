@@ -33,19 +33,20 @@ export default function CandidateList({ jobId, job }) {
     await JobCandidate.update(c.id, data);
     refresh();
     qc.invalidateQueries({ queryKey: ['jobMatches'] });
-    await log(c, c.status || 'Matched', status);
+    await log(c, c.status || 'Matched', status, status === 'Reserved' ? { expiry_to: data.reserved_until } : undefined);
   };
   const setUntil = async (c, reserved_until) => {
     await JobCandidate.update(c.id, { reserved_until });
     refresh();
     qc.invalidateQueries({ queryKey: ['jobMatches'] });
+    await log(c, 'Reserved', 'Expiry changed', { expiry_from: c.reserved_until, expiry_to: reserved_until });
   };
   const setReason = async (c, reserved_reason) => {
     await JobCandidate.update(c.id, { reserved_reason });
     refresh();
   };
-  const log = async (c, from, to) => {
-    await logCandidateEvent(job, { id: c.worker_id, name: c.worker_name }, from, to);
+  const log = async (c, from, to, extra) => {
+    await logCandidateEvent(job, { id: c.worker_id, name: c.worker_name }, from, to, extra);
     qc.invalidateQueries({ queryKey: ['candidateHistory'] });
   };
   const remove = async (c) => { await JobCandidate.delete(c.id); refresh(); await log(c, c.status || 'Matched', 'Removed'); };
