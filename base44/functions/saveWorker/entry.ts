@@ -55,12 +55,21 @@ function marketability(p, o) {
   return { total: Object.values(breakdown).reduce((s, n) => s + n, 0), breakdown };
 }
 
-function newIds() {
-  const n = String(Date.now()).slice(-7) + Math.floor(10 + Math.random() * 90);
-  return {
-    application_number: `APP-${new Date().getFullYear()}-${n}`, employee_number: `EMP-${n}`, worker_uid: `ABW-${n}`,
-    hr_code: `HR-${n.slice(-6)}`, application_date: new Date().toISOString().slice(0, 10),
-  };
+// Next number in a running series: one more than the highest already issued with this prefix.
+async function nextNumber(entity, field, prefix, pad) {
+  const { items } = await entity.filter({ [field]: { $regex: `^${prefix}\\d{${pad}}$` } }, { sort: `-${field}`, limit: 1 });
+  const last = items[0] ? Number(items[0][field].slice(prefix.length)) : 0;
+  return prefix + String(last + 1).padStart(pad, '0');
+}
+
+// Application number restarts each day (UAE date); the worker ID never changes.
+async function newIds(db) {
+  const date = new Date(Date.now() + 4 * 3600000).toISOString().slice(0, 10);
+  const [application_number, worker_uid] = await Promise.all([
+    nextNumber(db.WorkerPassport, 'application_number', `APP-${date.replaceAll('-', '')}-`, 4),
+    nextNumber(db.WorkerPassport, 'worker_uid', 'AW-', 6),
+  ]);
+  return { application_number, worker_uid, application_date: date };
 }
 
 export default async function(req) {
@@ -81,7 +90,7 @@ export default async function(req) {
       const existing = await db.WorkerPassport.filter({ owner_user_id: user.id });
       if (existing.length) return Response.json({ passport: existing[0] });
       const passport = await db.WorkerPassport.create({
-        ...newIds(), owner_user_id: user.id, full_name: user.full_name || '', name_search: (user.full_name || '').toLowerCase(),
+        ...(await newIds(db)), owner_user_id: user.id, full_name: user.full_name || '', name_search: (user.full_name || '').toLowerCase(),
         email: user.email, completion_percent: 0, is_ready: false, marketability_score: 0,
       });
       return Response.json({ passport });
@@ -106,6 +115,22 @@ export default async function(req) {
     }
     const changes = Object.keys(clean).map((k) => ({ field: k, from: show(k, before[k]), to: show(k, clean[k]) }));
 
+    // Employee number is issued once, on hiring. HR code is the code of the staff member who verifies the documents.
+    const issued = {};
+    if (action === 'office' && clean.status === 'Hired' && !passport.employee_number) {
+      issued.employee_number = await nextNumber(db.WorkerPassport, 'employee_number', 'EMP-', 6);
+    }
+    if (action === 'office' && clean.documents_verified === true) {
+      let code = user.hr_code;
+      if (!code) {
+        const used = (await db.User.list()).map((u) => Number(String(u.hr_code || '').slice(2)) || 0);
+        code = 'HR' + String(Math.max(0, ...used) + 1).padStart(3, '0');
+        await db.User.update(user.id, { hr_code: code });
+      }
+      if (code !== passport.hr_code) issued.hr_code = code;
+    }
+    for (const k of Object.keys(issued)) changes.push({ field: k, from: passport[k] || '', to: issued[k] });
+
     const p = action === 'profile' ? { ...passport, ...clean } : passport;
     const signing = action === 'profile' && patch.consent_accepted === true && !passport.consent_accepted;
     if (signing) {
@@ -129,7 +154,7 @@ export default async function(req) {
       ...(o.availability_status ? { availability_status: o.availability_status } : {}),
     };
 
-    await db.WorkerPassport.update(worker_id, { ...(action === 'profile' ? clean : {}), ...index });
+    await db.WorkerPassport.update(worker_id, { ...(action === 'profile' ? clean : {}), ...issued, ...index });
     if (officeFields) {
       if (office) await db.WorkerOffice.update(office.id, officeFields);
       else await db.WorkerOffice.create({ status: 'Available', ...officeFields, worker_id, applicant_user_id: passport.owner_user_id });
@@ -140,7 +165,7 @@ export default async function(req) {
         actor_name: user.full_name || user.email, actor_email: user.email, actor_role: staff ? (fullAdmin ? 'Admin' : 'Recruiter') : 'Applicant',
       });
     }
-    return Response.json({ passport: { ...p, ...index }, changed: changes.length });
+    return Response.json({ passport: { ...p, ...issued, ...index }, changed: changes.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

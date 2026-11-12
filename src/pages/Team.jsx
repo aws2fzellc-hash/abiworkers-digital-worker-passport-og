@@ -50,7 +50,7 @@ export default function Team() {
             <div key={u.id} className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5">
               <div className="min-w-0">
                 <p className="truncate font-medium">{u.full_name || u.email}</p>
-                <p className="truncate text-sm text-muted-foreground">{u.email}</p>
+                <p className="truncate text-sm text-muted-foreground">{[u.hr_code, u.email].filter(Boolean).join(' · ')}</p>
               </div>
               <Select value={u.staff_type === 'admin' ? 'admin' : 'recruiter'} disabled={u.id === me?.id} onValueChange={(v) => setType(u.id, v)}>
                 <SelectTrigger className="h-11 w-36"><SelectValue /></SelectTrigger>

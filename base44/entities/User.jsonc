@@ -13,6 +13,10 @@
         "blue"
       ],
       "description": "Screen-level access for Abiworkers staff"
+    },
+    "hr_code": {
+      "type": "string",
+      "description": "Staff code such as HR001, issued by the server the first time the staff member verifies documents"
     }
   },
   "required": []

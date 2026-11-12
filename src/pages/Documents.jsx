@@ -51,7 +51,7 @@ export default function Documents() {
             <h1 className="mt-4 font-heading text-4xl font-light leading-tight">{passport.full_name || 'Unnamed applicant'}</h1>
             <p className="mt-2 text-sm text-neutral-600">{[passport.nationality, officeData.position, officeData.status].filter(Boolean).join(' · ')}</p>
             <p className="mt-4 text-[12px] text-neutral-500">
-              {passport.worker_uid} · {passport.application_number} · {passport.employee_number} · {passport.hr_code}
+              {[passport.worker_uid, ...(type === 'cv' ? [] : [passport.application_number, staff && passport.employee_number, passport.hr_code])].filter(Boolean).join(' · ')}
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
