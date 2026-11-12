@@ -308,6 +308,10 @@
     "full_body_picture": {
       "type": "string"
     },
+    "intro_video_file": {
+      "type": "string",
+      "description": "Private file uri of the uploaded introduction video"
+    },
     "intro_video_link": {
       "type": "string"
     },

@@ -22,7 +22,7 @@ export default function SubmissionHistory({ filter, showWorker }) {
           <div key={e.id} className="rounded-2xl border border-border bg-card p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-sm font-medium">{showWorker ? e.worker_name || 'Unnamed applicant' : [e.job_title, e.agency_name].filter(Boolean).join(' · ')}</p>
-              <p className="text-xs text-muted-foreground">{format(new Date(e.created_date), "d MMM yyyy 'at' HH:mm")}</p>
+              <p className="text-xs text-muted-foreground">{format(new Date(e.created_date), "dd/MM/yyyy 'at' HH:mm")}</p>
             </div>
             <p className="mt-2 text-sm">
               {e.to_status === 'Expiry changed'

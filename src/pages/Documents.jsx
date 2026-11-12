@@ -14,7 +14,7 @@ const DOCS = {
   passport: { title: 'Worker Digital Passport', sections: SECTIONS.map((s) => s.id), office: OFFICE_SECTIONS.map((s) => s.id) },
   cv: { title: 'Abiworkers CV', sections: ['personal', 'education', 'experience', 'skills'], office: [] },
   summary: { title: 'Worker Summary Sheet', sections: ['referral', 'personal', 'contact', 'passportInfo', 'preferences'], office: ['application', 'availability', 'medicalStatus', 'package', 'salary', 'visa'] },
-  ready: { title: 'Ready Applicant Record', sections: ['contact', 'passportInfo', 'media', 'documents', 'preferences'], office: ['application', 'availability', 'medicalStatus'] },
+  ready: { title: 'Ready Applicant Record', sections: ['contact', 'passportInfo', 'uploads', 'documents', 'preferences'], office: ['application', 'availability', 'medicalStatus'] },
 };
 
 export default function Documents() {
@@ -72,11 +72,11 @@ export default function Documents() {
         {type === 'passport' && passport.consent_accepted && (
           <section className="border-t border-neutral-200 py-6 text-[13px]">
             <h2 className="mb-3 font-heading text-lg">Declaration & Digital Consent</h2>
-            <p>Electronically signed by <strong>{passport.consent_name}</strong> on {format(new Date(passport.consent_timestamp), "d MMM yyyy 'at' HH:mm:ss")}.</p>
+            <p>Electronically signed by <strong>{passport.consent_name}</strong> on {format(new Date(passport.consent_timestamp), "dd/MM/yyyy 'at' HH:mm")}.</p>
           </section>
         )}
         <footer className="border-t border-neutral-200 pt-5 text-[10px] uppercase tracking-[0.2em] text-neutral-400">
-          Generated {format(new Date(), 'd MMM yyyy')} from the Worker Digital Passport · Property of Abiworkers
+          Generated {format(new Date(), 'dd/MM/yyyy')} from the Worker Digital Passport · Property of Abiworkers
         </footer>
       </article>
     </div>

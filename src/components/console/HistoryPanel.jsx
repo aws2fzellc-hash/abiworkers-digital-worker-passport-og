@@ -22,7 +22,7 @@ export default function HistoryPanel({ workerId }) {
           <div key={e.id} className="rounded-2xl border border-border bg-card p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-sm font-medium">{e.actor_name} <span className="font-normal text-muted-foreground">· {e.actor_role} · {e.area}</span></p>
-              <p className="text-xs text-muted-foreground">{format(new Date(e.created_date), "d MMM yyyy 'at' HH:mm")}</p>
+              <p className="text-xs text-muted-foreground">{format(new Date(e.created_date), "dd/MM/yyyy 'at' HH:mm")}</p>
             </div>
             <ul className="mt-3 space-y-1.5 text-sm">
               {e.changes.map((c, i) => (

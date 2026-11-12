@@ -7,6 +7,7 @@ import FileField from '@/components/form/FileField';
 import ListField from '@/components/form/ListField';
 import SkillsField from '@/components/form/SkillsField';
 import ChildAges from '@/components/form/ChildAges';
+import DateField from '@/components/form/DateField';
 
 const WIDE = ['textarea', 'multi', 'list', 'rating', 'childAges', 'switch'];
 const inputClass = 'h-12 bg-card text-base';
@@ -28,10 +29,11 @@ function Control({ field, data, v, set }) {
     case 'rating': return <SkillsField value={v} onChange={set} />;
     case 'childAges': return <ChildAges count={data.number_of_children} value={v} onChange={set} />;
     case 'switch': return <Switch checked={!!v} onCheckedChange={set} />;
+    case 'date': return <DateField value={v} onChange={set} />;
     case 'number':
       return <Input type="number" inputMode="decimal" className={inputClass} value={v ?? ''} onChange={(e) => set(e.target.value === '' ? null : Number(e.target.value))} />;
     default:
-      return <Input type={field.type === 'date' ? 'date' : 'text'} className={inputClass} value={v || ''} onChange={(e) => set(e.target.value)} />;
+      return <Input type="text" className={inputClass} value={v || ''} onChange={(e) => set(e.target.value)} />;
   }
 }
 
