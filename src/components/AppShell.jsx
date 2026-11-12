@@ -20,7 +20,7 @@ export default function AppShell() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
           <Link to="/" className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background">
-              <Image src="https://media.base44.com/images/public/6af4e2a610f651ed73c47e17/c94fe897c_logo.png" alt="Abiworkers" fittingType="fit" className="h-8 w-8" />
+              <Image src="https://base44.app/api/apps/6af4e2a610f651ed73c47e17/files/mp/public/6af4e2a610f651ed73c47e17/b148e60ca_abiworkers-logo.png" alt="Abiworkers" fittingType="fill" className="h-10 w-10" />
             </span>
             <span>
               <span className="block font-heading text-xl leading-none tracking-tight">Abiworkers</span>
