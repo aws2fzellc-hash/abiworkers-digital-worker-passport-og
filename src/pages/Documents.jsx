@@ -7,7 +7,7 @@ import DocSection from '@/components/docs/DocSection';
 import CvDocument from '@/components/docs/CvDocument';
 import PrivateImage from '@/components/passport/PrivateImage';
 import useMe from '@/hooks/useMe';
-import { usePassport, useOffice } from '@/hooks/usePassport';
+import { usePassport, useOffice, useEmployeeNumber } from '@/hooks/usePassport';
 import { isStaff } from '@/lib/roles';
 import { useLanguage } from '@/lib/i18n';
 import { CV_FORMATS } from '@/lib/cvText';
@@ -27,6 +27,7 @@ export default function Documents() {
   const { data: passport } = usePassport(id);
   const { data: office } = useOffice(id);
   const { t } = useLanguage();
+  const { data: employeeNumber } = useEmployeeNumber(id, isStaff(me));
   if (!me || !passport) return <Loader />;
 
   const staff = isStaff(me);
@@ -66,7 +67,7 @@ export default function Documents() {
             <h1 className="mt-4 font-heading text-4xl font-light leading-tight">{passport.full_name || t('Unnamed applicant')}</h1>
             <p className="mt-2 text-sm text-neutral-600">{[passport.nationality, officeData.position, officeData.status].filter(Boolean).join(' · ')}</p>
             <p className="mt-4 text-[12px] text-neutral-500">
-              {[passport.worker_uid, ...(type === 'cv' ? [] : [passport.application_number, staff && passport.employee_number, passport.hr_code])].filter(Boolean).join(' · ')}
+              {[passport.worker_uid, ...(type === 'cv' ? [] : [passport.application_number, employeeNumber, passport.hr_code])].filter(Boolean).join(' · ')}
             </p>
           </div>
           <div className="flex shrink-0 gap-2">

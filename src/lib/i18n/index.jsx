@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import ui from '@/lib/i18n/ui';
 import sections from '@/lib/i18n/sections';
 import fields from '@/lib/i18n/fields';
+import auth from '@/lib/i18n/auth';
 import ui1 from '@/lib/i18n/more/ui1';
 import ui2 from '@/lib/i18n/more/ui2';
 import ui3 from '@/lib/i18n/more/ui3';
@@ -21,11 +22,14 @@ const KEY = 'aw_lang';
 const RTL = ['ar', 'ur'];
 const NO_TRACKING = ['ar', 'ur', 'hi', 'ne', 'si', 'my', 'th'];
 
+const AUTH_COLUMNS = ['ar', 'id', 'my', 'ne', 'am', 'hi', 'ur', 'si', 'th', 'vi'];
+
 const fill = (s, vars) => (vars && typeof s === 'string' ? s.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m) : s);
 const translator = (lang) => {
   const a = COLUMNS.indexOf(lang);
   const b = MORE_COLUMNS.indexOf(lang);
-  return (s, vars) => fill((a >= 0 && STRINGS[s]?.[a]) || (b >= 0 && MORE[s]?.[b]) || s, vars);
+  const c = AUTH_COLUMNS.indexOf(lang);
+  return (s, vars) => fill((a >= 0 && STRINGS[s]?.[a]) || (b >= 0 && MORE[s]?.[b]) || (c >= 0 && auth[s]?.[c]) || s, vars);
 };
 
 const LanguageContext = createContext({ lang: 'en', picked: true, setLang: () => {}, confirm: () => {}, t: translator('en') });

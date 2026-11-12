@@ -3,13 +3,15 @@ import { User } from 'lucide-react';
 import PrivateImage from '@/components/passport/PrivateImage';
 import { formatDate } from '@/lib/passportSchema';
 import { useLanguage } from '@/lib/i18n';
+import { useEmployeeNumber } from '@/hooks/usePassport';
 
 // The employee number is shown to staff only.
 export default function PassportCard({ passport, status = 'Available', completion, staff = false }) {
   const { t } = useLanguage();
+  const { data: employeeNumber } = useEmployeeNumber(passport.id, staff);
   const facts = [
     ['Worker ID', passport.worker_uid], ['Application No.', passport.application_number],
-    ...(staff ? [['Employee No.', passport.employee_number]] : []), ['HR Code', passport.hr_code],
+    ...(staff ? [['Employee No.', employeeNumber]] : []), ['HR Code', passport.hr_code],
     ['Applied', formatDate(passport.application_date)], ['Status', status],
   ];
   return (

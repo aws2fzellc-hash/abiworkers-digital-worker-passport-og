@@ -19,6 +19,15 @@ export function usePassport(id) {
   return useQuery({ queryKey: ['passport', id], enabled: !!id, queryFn: () => P.get(id) });
 }
 
+// The employee number lives in a staff-only record, so it is only asked for on staff screens.
+export function useEmployeeNumber(workerId, staff) {
+  return useQuery({
+    queryKey: ['office', workerId, 'employment'],
+    enabled: !!workerId && !!staff,
+    queryFn: async () => (await base44.entities.WorkerEmployment.filter({ worker_id: workerId }))[0]?.employee_number ?? null,
+  });
+}
+
 export function useOffice(workerId) {
   return useQuery({
     queryKey: ['office', workerId],

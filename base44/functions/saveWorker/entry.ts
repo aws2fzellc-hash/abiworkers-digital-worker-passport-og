@@ -119,10 +119,13 @@ export default async function(req) {
     }
     const changes = Object.keys(clean).map((k) => ({ field: k, from: show(k, before[k]), to: show(k, clean[k]) }));
 
-    // Employee number is issued once, on hiring. HR code is the code of the staff member who verifies the documents.
+    // Employee number is issued once, on hiring, and kept in a staff-only record the applicant cannot read.
+    // HR code is the code of the staff member who verifies the documents.
     const issued = {};
-    if (action === 'office' && clean.status === 'Hired' && !passport.employee_number) {
-      issued.employee_number = await nextNumber(db.WorkerPassport, 'employee_number', 'EMP-', 6);
+    let employeeNumber = null;
+    if (action === 'office' && clean.status === 'Hired' && !(await db.WorkerEmployment.filter({ worker_id })).length) {
+      employeeNumber = await nextNumber(db.WorkerEmployment, 'employee_number', 'EMP-', 6);
+      changes.push({ field: 'employee_number', from: '', to: employeeNumber });
     }
     if (action === 'office' && clean.documents_verified === true) {
       let code = user.hr_code;
@@ -159,6 +162,7 @@ export default async function(req) {
     };
 
     await db.WorkerPassport.update(worker_id, { ...(action === 'profile' ? clean : {}), ...issued, ...index });
+    if (employeeNumber) await db.WorkerEmployment.create({ worker_id, employee_number: employeeNumber });
     if (officeFields) {
       if (office) await db.WorkerOffice.update(office.id, officeFields);
       else await db.WorkerOffice.create({ status: 'Available', ...officeFields, worker_id, applicant_user_id: passport.owner_user_id });

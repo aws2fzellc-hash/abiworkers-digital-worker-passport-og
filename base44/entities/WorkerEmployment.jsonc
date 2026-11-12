@@ -1,0 +1,36 @@
+{
+  "name": "WorkerEmployment",
+  "type": "object",
+  "properties": {
+    "worker_id": {
+      "type": "string",
+      "description": "WorkerPassport id"
+    },
+    "employee_number": {
+      "type": "string",
+      "description": "Issued once by the server when the worker is hired. Staff only, never shown to the applicant."
+    }
+  },
+  "required": [
+    "worker_id",
+    "employee_number"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "created_by_id": "server-only"
+    },
+    "update": {
+      "created_by_id": "server-only"
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
