@@ -4,6 +4,7 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Loader from '@/components/Loader';
 import DocSection from '@/components/docs/DocSection';
+import CvDocument from '@/components/docs/CvDocument';
 import PrivateImage from '@/components/passport/PrivateImage';
 import useMe from '@/hooks/useMe';
 import { usePassport, useOffice } from '@/hooks/usePassport';
@@ -44,6 +45,7 @@ export default function Documents() {
           ))}
         </div>
       )}
+      {type === 'cv' ? <CvDocument passport={passport} office={office} /> : (
       <article className="rounded-3xl border border-border bg-white p-7 text-neutral-900 sm:p-12 print:rounded-none print:border-0 print:p-0">
         <header className="flex items-start justify-between gap-6 pb-8">
           <div>
@@ -79,6 +81,7 @@ export default function Documents() {
           Generated {format(new Date(), 'dd/MM/yyyy')} from the Worker Digital Passport · Property of Abiworkers
         </footer>
       </article>
+      )}
     </div>
   );
 }
