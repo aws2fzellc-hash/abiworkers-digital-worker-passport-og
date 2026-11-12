@@ -26,7 +26,7 @@ export default function Documents() {
   const { data: me } = useMe();
   const { data: passport } = usePassport(id);
   const { data: office } = useOffice(id);
-  const { t } = useLanguage();
+  const { t, country } = useLanguage();
   const { data: employeeNumber } = useEmployeeNumber(id, isStaff(me));
   if (!me || !passport) return <Loader />;
 
@@ -65,7 +65,7 @@ export default function Documents() {
           <div>
             <p className="text-[10px] uppercase tracking-[0.35em] text-neutral-500">Abiworkers · {t(doc.title)}</p>
             <h1 className="mt-4 font-heading text-4xl font-light leading-tight">{passport.full_name || t('Unnamed applicant')}</h1>
-            <p className="mt-2 text-sm text-neutral-600">{[passport.nationality, officeData.position, officeData.status].filter(Boolean).join(' · ')}</p>
+            <p className="mt-2 text-sm text-neutral-600">{[country(passport.nationality), officeData.position, officeData.status].filter(Boolean).join(' · ')}</p>
             <p className="mt-4 text-[12px] text-neutral-500">
               {[passport.worker_uid, ...(type === 'cv' ? [] : [passport.application_number, employeeNumber, passport.hr_code])].filter(Boolean).join(' · ')}
             </p>

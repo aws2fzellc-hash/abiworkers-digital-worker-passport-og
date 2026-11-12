@@ -3,6 +3,7 @@ import ui from '@/lib/i18n/ui';
 import sections from '@/lib/i18n/sections';
 import fields from '@/lib/i18n/fields';
 import auth from '@/lib/i18n/auth';
+import { countryName } from '@/lib/countryNames';
 import ui1 from '@/lib/i18n/more/ui1';
 import ui2 from '@/lib/i18n/more/ui2';
 import ui3 from '@/lib/i18n/more/ui3';
@@ -32,7 +33,7 @@ const translator = (lang) => {
   return (s, vars) => fill((a >= 0 && STRINGS[s]?.[a]) || (b >= 0 && MORE[s]?.[b]) || (c >= 0 && auth[s]?.[c]) || s, vars);
 };
 
-const LanguageContext = createContext({ lang: 'en', picked: true, setLang: () => {}, confirm: () => {}, t: translator('en') });
+const LanguageContext = createContext({ lang: 'en', picked: true, setLang: () => {}, confirm: () => {}, t: translator('en'), country: (name) => name });
 export const useLanguage = () => useContext(LanguageContext);
 
 export function LanguageProvider({ enabled, children }) {
@@ -49,6 +50,7 @@ export function LanguageProvider({ enabled, children }) {
     lang,
     picked,
     t: translator(lang),
+    country: (name) => countryName(name, lang),
     setLang: (next) => { localStorage.setItem(KEY, next); setChoice(next); },
     confirm: () => { localStorage.setItem(KEY, lang); setPicked(true); },
   }), [lang, picked]);

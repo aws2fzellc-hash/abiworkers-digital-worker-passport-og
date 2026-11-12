@@ -7,7 +7,7 @@ import { useEmployeeNumber } from '@/hooks/usePassport';
 
 // The employee number is shown to staff only.
 export default function PassportCard({ passport, status = 'Available', completion, staff = false }) {
-  const { t } = useLanguage();
+  const { t, country } = useLanguage();
   const { data: employeeNumber } = useEmployeeNumber(passport.id, staff);
   const facts = [
     ['Worker ID', passport.worker_uid], ['Application No.', passport.application_number],
@@ -28,7 +28,7 @@ export default function PassportCard({ passport, status = 'Available', completio
         </div>
         <div className="min-w-0">
           <h1 className="font-heading text-3xl font-light leading-tight sm:text-5xl">{passport.full_name || t('Your name')}</h1>
-          <p className="mt-2 text-sm text-primary-foreground/60">{passport.nationality || t('Nationality not set')}</p>
+          <p className="mt-2 text-sm text-primary-foreground/60">{country(passport.nationality) || t('Nationality not set')}</p>
         </div>
       </div>
       <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-6">

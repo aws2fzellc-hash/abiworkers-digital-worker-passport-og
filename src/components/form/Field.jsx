@@ -17,9 +17,10 @@ const WIDE = ['textarea', 'multi', 'list', 'rating', 'childAges', 'switch'];
 const inputClass = 'h-12 bg-card text-base';
 
 function Control({ field, data, v, set, onChange }) {
-  const { t } = useLanguage();
+  const { t, country } = useLanguage();
   switch (field.type) {
-    case 'country': return <SearchSelect value={v} options={COUNTRIES} onSelect={(o) => set(o.label)} placeholder={t('Select country')} searchPlaceholder={t('Search countries…')} />;
+    // Shown in the applicant's language, saved in English.
+    case 'country': return <SearchSelect value={country(v)} options={COUNTRIES.map((o) => ({ label: country(o.label), saved: o.label }))} onSelect={(o) => set(o.saved)} placeholder={t('Select country')} searchPlaceholder={t('Search countries…')} />;
     case 'agency': return <AgencySelect value={v} onChange={onChange} />;
     case 'select':
       return (

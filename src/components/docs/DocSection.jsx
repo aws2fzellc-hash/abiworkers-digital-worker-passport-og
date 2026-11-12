@@ -3,8 +3,8 @@ import { useLanguage } from '@/lib/i18n';
 
 const visible = (f, data) => !f.showIf || f.showIf(data);
 
-function Rows({ fields, data, t }) {
-  const rows = fields.filter((f) => visible(f, data) && !['list', 'rating'].includes(f.type)).map((f) => [t(f.label), formatValue(f, data)]).filter(([, v]) => v !== '');
+function Rows({ fields, data, t, country }) {
+  const rows = fields.filter((f) => visible(f, data) && !['list', 'rating'].includes(f.type)).map((f) => [t(f.label), f.type === 'country' ? country(data[f.key]) || '' : formatValue(f, data)]).filter(([, v]) => v !== '');
   if (!rows.length) return null;
   return (
     <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-3">
@@ -21,8 +21,8 @@ function Rows({ fields, data, t }) {
 export default function DocSection({ section, data }) {
   const lists = section.fields.filter((f) => f.type === 'list' && data[f.key]?.length);
   const rated = section.fields.some((f) => f.type === 'rating') ? SKILLS.filter((s) => data.skills?.[s] > 0) : [];
-  const { t } = useLanguage();
-  const rows = Rows({ fields: section.fields, data, t });
+  const { t, country } = useLanguage();
+  const rows = Rows({ fields: section.fields, data, t, country });
   if (!rows && !lists.length && !rated.length) return null;
   return (
     <section className="break-inside-avoid border-t border-neutral-200 py-6">
@@ -36,7 +36,7 @@ export default function DocSection({ section, data }) {
       {lists.map((list) => (
         <div key={list.key} className="space-y-4">
           {data[list.key].map((item, i) => (
-            <div key={i} className="rounded-lg bg-neutral-50 p-4 print:bg-transparent print:p-0"><Rows fields={list.item} data={item} t={t} /></div>
+            <div key={i} className="rounded-lg bg-neutral-50 p-4 print:bg-transparent print:p-0"><Rows fields={list.item} data={item} t={t} country={country} /></div>
           ))}
         </div>
       ))}
