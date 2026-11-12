@@ -8,6 +8,8 @@ import SectionCard from '@/components/form/SectionCard';
 import SectionForm from '@/components/form/SectionForm';
 import UploadTiles from '@/components/form/UploadTiles';
 import VideoStep from '@/components/form/VideoStep';
+import PassportReadCard from '@/components/form/PassportReadCard';
+import CompletionChecklist from '@/components/form/CompletionChecklist';
 import Declaration from '@/components/form/Declaration';
 import useMe from '@/hooks/useMe';
 import { useMyPassport, usePassport } from '@/hooks/usePassport';
@@ -96,13 +98,13 @@ export default function PassportEdit() {
     schedule();
   };
   // Lists (and everything from a CV) only fill what is still empty, so typed answers are never replaced.
-  const mergeExtracted = (found, label, fillOnly) => {
+  const mergeExtracted = (found, label, fillOnly, kind) => {
     const cur = dataRef.current;
     const fields = Object.fromEntries(Object.entries(found || {}).filter(([k, v]) => !((fillOnly || Array.isArray(v)) && hasValue(cur[k]))));
     if (!Object.keys(fields).length) return;
     setData((d) => ({ ...d, ...fields }));
     dirty.current = { ...dirty.current, ...fields };
-    setFilled({ label, keys: Object.keys(fields) });
+    setFilled({ label, kind, keys: Object.keys(fields) });
     schedule();
   };
   const go = (sectionId) => {
@@ -115,10 +117,12 @@ export default function PassportEdit() {
   };
 
   const completion = computeCompletion(data, null);
-  const shown = SECTIONS.filter((s) => sectionVisible(s, data));
+  const shown = SECTIONS.filter((s) => sectionVisible(s, data) && (!s.staffOnly || id));
   const firstOpen = shown.find((s) => sectionBlocked(s, data)) || (!data.consent_accepted && shown[shown.length - 1]) || null;
   const openId = open === undefined ? (target || (firstOpen && firstOpen.id)) : open;
-  const notice = filled && (
+  const notice = filled && (filled.kind === 'passport' ? (
+    <PassportReadCard data={data} onReview={() => { setFilled(null); go('personal'); }} />
+  ) : (
     <div className="mb-5 flex gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-4 text-sm">
       <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
@@ -127,14 +131,21 @@ export default function PassportEdit() {
       </div>
       <button aria-label="Dismiss" onClick={() => setFilled(null)} className="text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
     </div>
-  );
+  ));
 
   return (
     <div className="mx-auto max-w-3xl pb-36 lg:pb-10">
       <header>
         <p className="text-[11px] uppercase tracking-[0.3em] text-primary">{id ? 'Applicant record' : 'Abiworkers · Digital Worker Passport'}</p>
-        <h1 className="mt-3 font-heading text-3xl font-light sm:text-4xl">{id ? (data.full_name || 'Application') : 'My application'}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">One step at a time, saved as you go. Finish a step and the next one opens.</p>
+        <h1 className="mt-3 font-heading text-3xl font-light sm:text-4xl">{id ? (data.full_name || 'Application') : 'Welcome to Abiworkers Worker Passport'}</h1>
+        {id ? (
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">One step at a time, saved as you go. Finish a step and the next one opens.</p>
+        ) : (
+          <div className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
+            <p className="text-foreground">Complete your profile once and be considered for multiple opportunities through Abiworkers and its authorized partners.</p>
+            <p>Your information only needs to be submitted one time. Abiworkers will securely manage your Worker Passport for future job opportunities and matching.</p>
+          </div>
+        )}
         <div className="mt-6 rounded-2xl border border-border bg-card p-5">
           <div className="flex items-baseline justify-between text-sm">
             <span className="text-muted-foreground">Profile complete</span>
@@ -148,6 +159,7 @@ export default function PassportEdit() {
               Continue with {firstOpen.title.toLowerCase()} <ArrowDown className="h-4 w-4 shrink-0" />
             </button>
           )}
+          <CompletionChecklist data={data} onGo={go} />
         </div>
       </header>
 

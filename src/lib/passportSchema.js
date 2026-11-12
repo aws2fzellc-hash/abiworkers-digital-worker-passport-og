@@ -6,6 +6,7 @@ export const STATUSES = ['Available', 'Selected', 'Hired', 'Deployed', 'Cancelle
 export const PREFERRED_POSITIONS = ['Housemaid', 'Nanny', 'Cook', 'Driver', 'Caregiver', 'Elderly Care', 'Cleaner', 'Gardener', 'Tutor'];
 export const LIVING_ARRANGEMENTS = ['Live-in', 'Live-out', 'Either'];
 export const APPLICANT_SOURCES = ['Direct Applicant', 'Partner Agency', 'Agent Referral', 'Employee Referral', 'Website', 'Facebook', 'TikTok', 'Walk-In'];
+export const EMIRATES = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'Fujairah', 'Umm Al Quwain'];
 const LEVELS = ['Basic', 'Intermediate', 'Fluent'];
 const MED = ['Pending', 'Passed', 'Failed'];
 const YN = ['Yes', 'No'];
@@ -52,6 +53,7 @@ export const SECTIONS = [
   { id: 'preferences', title: 'Work preferences', blurb: 'Tell us the work you want.', fields: [
     f('preferred_positions', 'Preferred positions', 'multi', { options: PREFERRED_POSITIONS, required: true }),
     f('preferred_location', 'Preferred country', 'country'),
+    f('preferred_emirates', 'Preferred emirate', 'multi', { options: EMIRATES, showIf: (d) => d.preferred_location === 'United Arab Emirates' }),
     f('expected_salary', 'Expected monthly salary (AED)', 'number'),
     sel('living_arrangement', 'Living arrangement', LIVING_ARRANGEMENTS),
     sel('preferred_day_off', 'Preferred day off', ['Friday', 'Saturday', 'Sunday', 'Any Day']),
@@ -136,7 +138,7 @@ export const SECTIONS = [
     f('emergency_telephone', 'Telephone number'), f('emergency_mobile', 'Mobile number', 'text', req),
     f('emergency_address', 'Address'), f('emergency_country', 'Country', 'country'),
   ] },
-  { id: 'bank', title: 'Bank details', blurb: 'Optional. Where your salary will be paid.', fields: [
+  { id: 'bank', title: 'Bank details', blurb: 'Phase 2. Filled by staff once the worker is hired, for payroll.', staffOnly: true, fields: [
     f('bank_name', 'Bank name'), f('bank_branch', 'Branch'), f('bank_account_number', 'Account number'), f('iban_number', 'IBAN number'),
   ] },
   { id: 'media', title: 'Photos and videos', blurb: 'Employers look at these first. Use good light and a plain background.', fields: [

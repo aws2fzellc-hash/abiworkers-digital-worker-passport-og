@@ -7,7 +7,7 @@ export default function SectionChecklist({ passport, editBase = '/passport/edit?
     <section>
       <h2 className="font-heading text-2xl font-light">Passport sections</h2>
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {SECTIONS.filter((s) => sectionVisible(s, passport)).map((s, i) => {
+        {SECTIONS.filter((s) => sectionVisible(s, passport) && (!s.staffOnly || editBase.includes('id='))).map((s, i) => {
           const done = sectionDone(s, passport);
           return (
             <Link key={s.id} to={`${editBase}section=${s.id}`}

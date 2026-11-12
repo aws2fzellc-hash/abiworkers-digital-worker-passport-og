@@ -7,7 +7,7 @@ export default function UploadTiles({ tiles, data, onChange, onExtracted }) {
       {tiles.map((t) => (
         <SmartUpload key={t.key} label={t.label} hint={t.tile.hint} required={t.required} kind={t.tile.kind} image={t.tile.image}
           value={data[t.key]} onChange={(v) => onChange(t.key, v)}
-          onExtracted={(fields) => onExtracted(fields, t.label.toLowerCase(), t.tile.fillOnly)} />
+          onExtracted={(fields) => onExtracted(fields, t.label.toLowerCase(), t.tile.fillOnly, t.tile.kind)} />
       ))}
     </div>
   );
