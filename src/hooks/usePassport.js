@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { saveWorker } from '@/lib/workerApi';
+import { appliedFrom } from '@/lib/attribution';
 
 const P = base44.entities.WorkerPassport;
 const O = base44.entities.WorkerOffice;
@@ -10,7 +11,7 @@ export function useMyPassport(user) {
   return useQuery({
     queryKey: ['myPassport', user?.id],
     enabled: !!user,
-    queryFn: async () => (await saveWorker({ action: 'ensure' })).passport,
+    queryFn: async () => (await saveWorker({ action: 'ensure', ...appliedFrom() })).passport,
   });
 }
 

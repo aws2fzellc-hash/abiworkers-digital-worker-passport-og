@@ -20,6 +20,7 @@ const OFFICE_KEYS = ['status', 'remarks', 'info_request', 'documents_verified', 
   'basic_salary', 'accommodation', 'transportation', 'phone_allowance', 'ticket_allowance', 'other_allowance', 'mol_number', 'visa_type', 'visa_issue_date',
   'visa_expiry_date', 'center_arrival_date', 'uae_entry_date'];
 const ADMIN_ONLY = ['approved', 'sharing_authorized'];
+const SOURCES = ['Facebook', 'TikTok', 'Agency', 'Direct', 'Referral'];
 const SALARY_KEYS = ['basic_salary', 'accommodation', 'transportation', 'phone_allowance', 'ticket_allowance', 'other_allowance'];
 
 // Keep in sync with the required fields in src/lib/passportSchema.js
@@ -89,8 +90,11 @@ export default async function(req) {
       if (staff) return Response.json({ error: 'Staff accounts do not have a worker passport' }, { status: 403 });
       const existing = await db.WorkerPassport.filter({ owner_user_id: user.id });
       if (existing.length) return Response.json({ passport: existing[0] });
+      // Saved once, when the application is created: the site address used and where the applicant came from.
+      const via = typeof body.applied_via === 'string' && /^[a-z0-9.-]{1,100}$/i.test(body.applied_via) ? body.applied_via.toLowerCase() : '';
+      const source = SOURCES.includes(body.source) ? body.source : 'Direct';
       const passport = await db.WorkerPassport.create({
-        ...(await newIds(db)), owner_user_id: user.id, full_name: user.full_name || '', name_search: (user.full_name || '').toLowerCase(),
+        ...(await newIds(db)), applied_via: via, source, owner_user_id: user.id, full_name: user.full_name || '', name_search: (user.full_name || '').toLowerCase(),
         email: user.email, completion_percent: 0, is_ready: false, marketability_score: 0,
       });
       return Response.json({ passport });

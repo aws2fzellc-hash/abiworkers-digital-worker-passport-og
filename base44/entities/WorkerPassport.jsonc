@@ -21,6 +21,28 @@
     "application_date": {
       "type": "string"
     },
+    "applied_via": {
+      "type": "string",
+      "description": "Site address the applicant applied through, saved by the server when the application is created"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "Facebook",
+        "TikTok",
+        "Agency",
+        "Direct",
+        "Referral"
+      ],
+      "enumColors": [
+        "blue",
+        "pink",
+        "purple",
+        "gray",
+        "green"
+      ],
+      "description": "Where the applicant came from, detected from the link they opened and saved when the application is created"
+    },
     "name_search": {
       "type": "string",
       "description": "Lowercase full name used for search"
