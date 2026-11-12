@@ -9,6 +9,8 @@ import PrivateImage from '@/components/passport/PrivateImage';
 import useMe from '@/hooks/useMe';
 import { usePassport, useOffice } from '@/hooks/usePassport';
 import { isStaff } from '@/lib/roles';
+import { useLanguage } from '@/lib/i18n';
+import { CV_FORMATS } from '@/lib/cvText';
 import { SECTIONS, OFFICE_SECTIONS, computeCompletion } from '@/lib/passportSchema';
 
 const DOCS = {
@@ -24,6 +26,7 @@ export default function Documents() {
   const { data: me } = useMe();
   const { data: passport } = usePassport(id);
   const { data: office } = useOffice(id);
+  const { t } = useLanguage();
   if (!me || !passport) return <Loader />;
 
   const staff = isStaff(me);
@@ -31,26 +34,36 @@ export default function Documents() {
   const doc = DOCS[type];
   const officeData = office || { status: 'Available' };
   const c = computeCompletion(passport, office);
+  const cvFormat = CV_FORMATS.some(([key]) => key === params.get('lang')) ? params.get('lang') : 'en';
+  const tab = (on) => `whitespace-nowrap rounded-full px-4 py-2 text-sm transition-colors ${on ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`;
 
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link to={staff ? `/console/worker/${id}` : '/'} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Back</Link>
-        <Button className="rounded-full" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" /> Print or save as PDF</Button>
+        <Link to={staff ? `/console/worker/${id}` : '/'} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4 rtl:rotate-180" /> {t('Back')}</Link>
+        <Button className="rounded-full" onClick={() => window.print()}><Printer className="h-4 w-4" /> {t('Print or save as PDF')}</Button>
       </div>
       {staff && (
         <div className="mb-6 flex gap-1 overflow-x-auto print:hidden">
           {Object.entries(DOCS).map(([key, d]) => (
-            <button key={key} onClick={() => setParams({ type: key })} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm transition-colors ${key === type ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>{d.title}</button>
+            <button key={key} onClick={() => setParams({ type: key })} className={tab(key === type)}>{d.title}</button>
           ))}
         </div>
       )}
-      {type === 'cv' ? <CvDocument passport={passport} office={office} /> : (
+      {type === 'cv' && (
+        <div className="mb-6 flex items-center gap-1 overflow-x-auto print:hidden">
+          <span className="mr-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">CV language</span>
+          {CV_FORMATS.map(([key, label]) => (
+            <button key={key} onClick={() => setParams({ type: 'cv', lang: key })} className={tab(key === cvFormat)}>{label}</button>
+          ))}
+        </div>
+      )}
+      {type === 'cv' ? <CvDocument passport={passport} office={office} format={cvFormat} /> : (
       <article className="rounded-3xl border border-border bg-white p-7 text-neutral-900 sm:p-12 print:rounded-none print:border-0 print:p-0">
         <header className="flex items-start justify-between gap-6 pb-8">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.35em] text-neutral-500">Abiworkers · {doc.title}</p>
-            <h1 className="mt-4 font-heading text-4xl font-light leading-tight">{passport.full_name || 'Unnamed applicant'}</h1>
+            <p className="text-[10px] uppercase tracking-[0.35em] text-neutral-500">Abiworkers · {t(doc.title)}</p>
+            <h1 className="mt-4 font-heading text-4xl font-light leading-tight">{passport.full_name || t('Unnamed applicant')}</h1>
             <p className="mt-2 text-sm text-neutral-600">{[passport.nationality, officeData.position, officeData.status].filter(Boolean).join(' · ')}</p>
             <p className="mt-4 text-[12px] text-neutral-500">
               {[passport.worker_uid, ...(type === 'cv' ? [] : [passport.application_number, staff && passport.employee_number, passport.hr_code])].filter(Boolean).join(' · ')}
@@ -73,12 +86,12 @@ export default function Documents() {
         {staff && OFFICE_SECTIONS.filter((s) => doc.office.includes(s.id)).map((s) => <DocSection key={s.id} section={s} data={officeData} />)}
         {type === 'passport' && passport.consent_accepted && (
           <section className="border-t border-neutral-200 py-6 text-[13px]">
-            <h2 className="mb-3 font-heading text-lg">Declaration & Digital Consent</h2>
-            <p>Electronically signed by <strong>{passport.consent_name}</strong> on {format(new Date(passport.consent_timestamp), "dd/MM/yyyy 'at' HH:mm")}.</p>
+            <h2 className="mb-3 font-heading text-lg">{t('Declaration & Digital Consent')}</h2>
+            <p>{t('Electronically signed by {name} on {date}.', { name: passport.consent_name, date: format(new Date(passport.consent_timestamp), 'dd/MM/yyyy HH:mm') })}</p>
           </section>
         )}
         <footer className="border-t border-neutral-200 pt-5 text-[10px] uppercase tracking-[0.2em] text-neutral-400">
-          Generated {format(new Date(), 'dd/MM/yyyy')} from the Worker Digital Passport · Property of Abiworkers
+          {t('Generated {date} from the Worker Digital Passport · Property of Abiworkers', { date: format(new Date(), 'dd/MM/yyyy') })}
         </footer>
       </article>
       )}

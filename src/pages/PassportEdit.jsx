@@ -15,6 +15,7 @@ import useMe from '@/hooks/useMe';
 import { useMyPassport, usePassport } from '@/hooks/usePassport';
 import { saveWorker } from '@/lib/workerApi';
 import { isStaff } from '@/lib/roles';
+import { useLanguage } from '@/lib/i18n';
 import { SECTIONS, sectionDone, sectionBlocked, sectionVisible, fieldVisible, computeCompletion, fieldLabelFor, filled as hasValue } from '@/lib/passportSchema';
 
 const SERVER_FIELDS = ['completion_percent', 'is_ready', 'marketability_score', 'marketability_breakdown', 'consent_accepted', 'consent_name', 'consent_timestamp'];
@@ -26,6 +27,7 @@ export default function PassportEdit() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { data: me } = useMe();
+  const { t } = useLanguage();
   const staff = isStaff(me);
   const mine = useMyPassport(!id && me && !staff ? me : null);
   const byId = usePassport(id);
@@ -126,29 +128,29 @@ export default function PassportEdit() {
     <div className="mb-5 flex gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-4 text-sm">
       <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
-        <p className="font-medium">Filled from {filled.label}</p>
-        <p className="mt-0.5 leading-relaxed text-muted-foreground">{filled.keys.map(fieldLabelFor).join(', ')}. Please check it is correct.</p>
+        <p className="font-medium">{t('Filled from {x}', { x: t(filled.label).toLowerCase() })}</p>
+        <p className="mt-0.5 leading-relaxed text-muted-foreground">{filled.keys.map((k) => t(fieldLabelFor(k))).join(', ')}. {t('Please check it is correct.')}</p>
       </div>
-      <button aria-label="Dismiss" onClick={() => setFilled(null)} className="text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+      <button aria-label={t('Dismiss')} onClick={() => setFilled(null)} className="text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
     </div>
   ));
 
   return (
     <div className="mx-auto max-w-3xl pb-36 lg:pb-10">
       <header>
-        <p className="text-[11px] uppercase tracking-[0.3em] text-primary">{id ? 'Applicant record' : 'Abiworkers · Digital Worker Passport'}</p>
-        <h1 className="mt-3 font-heading text-3xl font-light sm:text-4xl">{id ? (data.full_name || 'Application') : 'Welcome to Abiworkers Worker Passport'}</h1>
+        <p className="text-[11px] uppercase tracking-[0.3em] text-primary">{id ? 'Applicant record' : t('Abiworkers · Digital Worker Passport')}</p>
+        <h1 className="mt-3 font-heading text-3xl font-light sm:text-4xl">{id ? (data.full_name || 'Application') : t('Welcome to Abiworkers Worker Passport')}</h1>
         {id ? (
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">One step at a time, saved as you go. Finish a step and the next one opens.</p>
         ) : (
           <div className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
-            <p className="text-foreground">Complete your profile once and be considered for multiple opportunities through Abiworkers and its authorized partners.</p>
-            <p>Your information only needs to be submitted one time. Abiworkers will securely manage your Worker Passport for future job opportunities and matching.</p>
+            <p className="text-foreground">{t('Complete your profile once and be considered for multiple opportunities through Abiworkers and its authorized partners.')}</p>
+            <p>{t('Your information only needs to be submitted one time. Abiworkers will securely manage your Worker Passport for future job opportunities and matching.')}</p>
           </div>
         )}
         <div className="mt-6 rounded-2xl border border-border bg-card p-5">
           <div className="flex items-baseline justify-between text-sm">
-            <span className="text-muted-foreground">Profile complete</span>
+            <span className="text-muted-foreground">{t('Profile complete')}</span>
             <span className="font-heading text-2xl">{completion.percent}%</span>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
@@ -156,7 +158,7 @@ export default function PassportEdit() {
           </div>
           {firstOpen && (
             <button onClick={() => go(firstOpen.id)} className="mt-3 inline-flex items-center gap-2 text-left text-sm font-medium text-primary hover:underline">
-              Continue with {firstOpen.title.toLowerCase()} <ArrowDown className="h-4 w-4 shrink-0" />
+              {t('Continue with {x}', { x: t(firstOpen.title).toLowerCase() })} <ArrowDown className="h-4 w-4 shrink-0" />
             </button>
           )}
           <CompletionChecklist data={data} onGo={go} />
@@ -170,7 +172,7 @@ export default function PassportEdit() {
           const rest = s.fields.filter((x) => !x.tile && !x.custom);
           const next = shown[i + 1];
           return (
-            <SectionCard key={s.id} id={s.id} title={s.title} blurb={s.blurb} number={String(i + 1).padStart(2, '0')} done={sectionDone(s, data)}
+            <SectionCard key={s.id} id={s.id} title={t(s.title)} blurb={t(s.blurb)} number={String(i + 1).padStart(2, '0')} done={sectionDone(s, data)}
               open={isOpen} onToggle={() => (isOpen ? setOpen(null) : go(s.id))}>
               {notice}
               {tiles.length > 0 && <UploadTiles tiles={tiles} data={data} onChange={change} onExtracted={mergeExtracted} />}
@@ -180,7 +182,7 @@ export default function PassportEdit() {
                 : rest.length > 0 && <div className={tiles.length ? 'mt-6' : ''}><SectionForm fields={rest} data={data} onChange={change} /></div>}
               {next && (
                 <Button className="mt-7 h-12 w-full rounded-full" onClick={() => go(next.id)}>
-                  {sectionBlocked(s, data) || sectionDone(s, data) ? 'Continue' : 'Skip for now'}
+                  {t(sectionBlocked(s, data) || sectionDone(s, data) ? 'Continue' : 'Skip for now')}
                 </Button>
               )}
             </SectionCard>
@@ -191,13 +193,13 @@ export default function PassportEdit() {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur lg:static lg:mt-6 lg:rounded-2xl lg:border lg:px-5">
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <div className="min-w-0 flex-1 text-xs leading-snug">
-            {error ? <span className="text-destructive">{error}</span>
-              : saving ? <span className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving…</span>
-                : pending ? <span className="text-muted-foreground">Not saved yet</span>
-                  : <span className="text-muted-foreground">All changes saved</span>}
+            {error ? <span className="text-destructive">{t(error)}</span>
+              : saving ? <span className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('Saving…')}</span>
+                : pending ? <span className="text-muted-foreground">{t('Not saved yet')}</span>
+                  : <span className="text-muted-foreground">{t('All changes saved')}</span>}
           </div>
           <Button className="h-12 rounded-full px-6" disabled={saving || !pending} onClick={() => save()}>
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Save progress
+            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} {t('Save progress')}
           </Button>
         </div>
       </div>
