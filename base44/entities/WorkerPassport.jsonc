@@ -9,9 +9,6 @@
     "application_number": {
       "type": "string"
     },
-    "employee_number": {
-      "type": "string"
-    },
     "worker_uid": {
       "type": "string"
     },
