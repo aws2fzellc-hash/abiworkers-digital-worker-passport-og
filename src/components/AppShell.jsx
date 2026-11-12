@@ -4,15 +4,17 @@ import { base44 } from '@/api/base44Client';
 import useMe from '@/hooks/useMe';
 import { Image } from '@/components/ui/image';
 import { isStaff, isFullAdmin } from '@/lib/roles';
+import { LanguageProvider, useLanguage } from '@/lib/i18n';
+import LanguagePicker from '@/components/LanguagePicker';
 
 const linkClass = ({ isActive }) =>
   `whitespace-nowrap rounded-full px-4 py-2 text-sm transition-colors ${isActive ? 'bg-secondary text-secondary-foreground' : 'text-primary-foreground/75 hover:text-primary-foreground'}`;
 
-export default function AppShell() {
-  const { data: me } = useMe();
+function Shell({ me }) {
+  const { t } = useLanguage();
   const links = isStaff(me)
     ? [['/console', 'Workers'], ['/console/ready', 'Ready Applicants'], ['/console/jobs', 'Job Orders'], ...(isFullAdmin(me) ? [['/console/reports', 'Reports'], ['/console/agencies', 'Partner Agencies'], ['/console/team', 'Team']] : [])]
-    : [['/', 'My Passport'], ['/passport/edit', 'Edit Profile']];
+    : [['/', t('My Passport')], ['/passport/edit', t('Edit Profile')]];
 
   return (
     <div className="min-h-screen bg-background">
@@ -24,12 +26,15 @@ export default function AppShell() {
             </span>
             <span>
               <span className="block font-heading text-xl leading-none tracking-tight">Abiworkers</span>
-              <span className="mt-1 block text-[9px] uppercase tracking-[0.3em] text-primary-foreground/75">Digital Worker Passport</span>
+              <span className="mt-1 block text-[9px] uppercase tracking-[0.3em] text-primary-foreground/75">{t('Digital Worker Passport')}</span>
             </span>
           </Link>
-          <button onClick={() => base44.auth.logout()} className="flex items-center gap-2 text-sm text-primary-foreground/75 transition-colors hover:text-primary-foreground">
-            <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sign out</span>
-          </button>
+          <div className="flex shrink-0 items-center gap-3">
+            {me && !isStaff(me) && <LanguagePicker />}
+            <button onClick={() => base44.auth.logout()} className="flex items-center gap-2 text-sm text-primary-foreground/75 transition-colors hover:text-primary-foreground">
+              <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">{t('Sign out')}</span>
+            </button>
+          </div>
         </div>
         <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-3">
           {links.map(([to, label]) => (
@@ -42,4 +47,9 @@ export default function AppShell() {
       </main>
     </div>
   );
+}
+
+export default function AppShell() {
+  const { data: me } = useMe();
+  return <LanguageProvider enabled={!!me && !isStaff(me)}><Shell me={me} /></LanguageProvider>;
 }

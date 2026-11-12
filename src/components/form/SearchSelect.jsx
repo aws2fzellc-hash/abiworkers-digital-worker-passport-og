@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useLanguage } from '@/lib/i18n';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 
 // Searchable dropdown. options: [{ label, sub? }]. onSelect receives the picked option.
 export default function SearchSelect({ value, options, onSelect, placeholder = 'Select', searchPlaceholder = 'Search…', allowCustom = false }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const pick = (option) => { onSelect(option); setOpen(false); setQuery(''); };
@@ -23,8 +25,8 @@ export default function SearchSelect({ value, options, onSelect, placeholder = '
           <CommandList>
             <CommandEmpty>
               {allowCustom && query.trim()
-                ? <button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={() => pick({ label: query.trim() })}>Use “{query.trim()}”</button>
-                : 'No results found.'}
+                ? <button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={() => pick({ label: query.trim() })}>{t('Use “{x}”', { x: query.trim() })}</button>
+                : t('No results found.')}
             </CommandEmpty>
             <CommandGroup>
               {options.map((o) => (

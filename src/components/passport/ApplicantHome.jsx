@@ -4,8 +4,10 @@ import PassportCard from '@/components/passport/PassportCard';
 import ReadinessPanel from '@/components/passport/ReadinessPanel';
 import SectionChecklist from '@/components/passport/SectionChecklist';
 import { computeCompletion } from '@/lib/passportSchema';
+import { useLanguage } from '@/lib/i18n';
 
 export default function ApplicantHome({ passport, office }) {
+  const { t } = useLanguage();
   const completion = computeCompletion(passport, office);
   return (
     <div className="space-y-8">
@@ -14,7 +16,7 @@ export default function ApplicantHome({ passport, office }) {
         <div className="flex gap-4 rounded-3xl border border-accent/40 bg-accent/10 p-6">
           <MessageSquareWarning className="h-5 w-5 shrink-0 text-accent" />
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Message from Abiworkers</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{t('Message from Abiworkers')}</p>
             <p className="mt-2 whitespace-pre-line text-sm">{office.info_request}</p>
           </div>
         </div>
@@ -22,7 +24,7 @@ export default function ApplicantHome({ passport, office }) {
       <ReadinessPanel completion={completion} />
       <SectionChecklist passport={passport} />
       <Link to={`/documents/${passport.id}?type=passport`} className="inline-flex items-center gap-2 rounded-full border border-primary px-6 py-3 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground">
-        <FileText className="h-4 w-4" /> View my Digital Passport
+        <FileText className="h-4 w-4" /> {t('View my Digital Passport')}
       </Link>
     </div>
   );

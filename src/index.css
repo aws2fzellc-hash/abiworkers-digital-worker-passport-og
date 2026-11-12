@@ -90,4 +90,10 @@
   body {
     @apply bg-background text-foreground font-body;
   }
+
+  /* Wide letter spacing breaks joined scripts such as Arabic. */
+  [data-no-tracking],
+  [data-no-tracking] * {
+    letter-spacing: 0 !important;
+  }
 }

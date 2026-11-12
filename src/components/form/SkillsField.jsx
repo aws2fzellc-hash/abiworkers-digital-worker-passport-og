@@ -1,10 +1,12 @@
 import { SKILLS, SKILL_LEVELS } from '@/lib/passportSchema';
+import { useLanguage } from '@/lib/i18n';
 
 export default function SkillsField({ value, onChange }) {
+  const { t } = useLanguage();
   const skills = value || {};
   return (
     <div>
-      <p className="mb-4 text-xs text-muted-foreground">{SKILL_LEVELS.map((l, i) => `${i} = ${l}`).join('  ·  ')}</p>
+      <p className="mb-4 text-xs text-muted-foreground">{SKILL_LEVELS.map((l, i) => `${i} = ${t(l)}`).join('  ·  ')}</p>
       <div className="divide-y divide-border rounded-2xl border border-border bg-card">
         {SKILLS.map((skill) => {
           const level = skills[skill] ?? 0;

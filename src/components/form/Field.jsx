@@ -11,18 +11,20 @@ import DateField from '@/components/form/DateField';
 import SearchSelect from '@/components/form/SearchSelect';
 import AgencySelect from '@/components/form/AgencySelect';
 import { COUNTRIES } from '@/lib/countries';
+import { useLanguage } from '@/lib/i18n';
 
 const WIDE = ['textarea', 'multi', 'list', 'rating', 'childAges', 'switch'];
 const inputClass = 'h-12 bg-card text-base';
 
 function Control({ field, data, v, set, onChange }) {
+  const { t } = useLanguage();
   switch (field.type) {
-    case 'country': return <SearchSelect value={v} options={COUNTRIES} onSelect={(o) => set(o.label)} placeholder="Select country" searchPlaceholder="Search countries…" />;
+    case 'country': return <SearchSelect value={v} options={COUNTRIES} onSelect={(o) => set(o.label)} placeholder={t('Select country')} searchPlaceholder={t('Search countries…')} />;
     case 'agency': return <AgencySelect value={v} onChange={onChange} />;
     case 'select':
       return (
         <Select value={v || ''} onValueChange={set}>
-          <SelectTrigger className={inputClass}><SelectValue placeholder="Select" /></SelectTrigger>
+          <SelectTrigger className={inputClass}><SelectValue placeholder={t('Select')} /></SelectTrigger>
           <SelectContent>{field.options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
         </Select>
       );
@@ -43,10 +45,11 @@ function Control({ field, data, v, set, onChange }) {
 }
 
 export default function Field({ field, data, onChange }) {
+  const { t } = useLanguage();
   const set = (val) => onChange(field.key, val);
   const label = (
     <span className="text-[11px] font-medium uppercase tracking-[0.15em] text-muted-foreground">
-      {field.label}{field.required && <span className="text-accent"> *</span>}
+      {t(field.label)}{field.required && <span className="text-accent"> *</span>}
     </span>
   );
   if (field.type === 'switch') {
