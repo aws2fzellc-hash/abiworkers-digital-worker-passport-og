@@ -13,7 +13,7 @@ import fields2 from '@/lib/i18n/more/fields2';
 import fields3 from '@/lib/i18n/more/fields3';
 
 // One shared form and database: only the words on screen change. Staff always see English.
-export const LANGUAGES = [['en', 'English'], ['ar', 'العربية'], ['id', 'Bahasa Indonesia'], ['my', 'မြန်မာ'], ['ne', 'नेपाली'], ['am', 'አማርኛ'], ['hi', 'हिन्दी'], ['ur', 'اردو'], ['si', 'සිංහල'], ['th', 'ไทย'], ['vi', 'Tiếng Việt']];
+export const LANGUAGES = [['en', 'English'], ['ar', 'العربية'], ['id', 'Bahasa Indonesia'], ['my', 'မြန်မာ'], ['ne', 'नेपाली'], ['am', 'አማርኛ'], ['ur', 'اردو'], ['th', 'ไทย'], ['vi', 'Tiếng Việt'], ['si', 'සිංහල'], ['hi', 'हिन्दी']];
 // Column order of the two sets of translation rows.
 const COLUMNS = ['ar', 'fil', 'id', 'hi', 'bn', 'ne', 'si'];
 const MORE_COLUMNS = ['my', 'am', 'ur', 'th', 'vi'];
