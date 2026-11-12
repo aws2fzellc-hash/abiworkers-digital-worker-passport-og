@@ -12,7 +12,7 @@ const YN = ['Yes', 'No'];
 
 // IF/THEN helpers: a field is only shown when its condition is true.
 export const insideUAE = (d) => d.location_type === 'Inside UAE';
-const fromAgency = (d) => d.applicant_source === 'Partner Agency';
+const viaPartner = (d) => ['Partner Agency', 'Agent Referral'].includes(d.applicant_source);
 const fromAgent = (d) => d.applicant_source === 'Agent Referral';
 const namedReferrer = (d) => ['Agent Referral', 'Employee Referral'].includes(d.applicant_source);
 const hasChildren = (d) => Number(d.number_of_children) > 0;
@@ -32,23 +32,14 @@ const sel = (key, label, options, extra = {}) => f(key, label, 'select', { optio
 const req = { required: true };
 
 export const SECTIONS = [
-  { id: 'uploads', title: 'Your documents', blurb: 'Start here. We read the details from your documents, so you type less.', custom: true, fields: [
-    f('passport_file', 'Passport photo page', 'file', req),
-    f('emirates_id_file', 'Emirates ID', 'file'),
-    f('labour_card_file', 'Labour card', 'file'),
-    f('insurance_card_file', 'Health insurance card', 'file'),
-    f('profile_picture', 'Profile picture', 'image', req),
-    f('full_body_picture', 'Full body picture', 'image', req),
-    f('intro_video_file', 'Introduction video', 'video'),
-    f('intro_video_link', 'Introduction video link'),
-  ] },
   { id: 'referral', title: 'Referral information', blurb: 'How you found Abiworkers and where you are now.', fields: [
     sel('applicant_source', 'How did you find us?', APPLICANT_SOURCES, req),
     sel('location_type', 'Where are you now?', ['Inside UAE', 'Outside UAE'], req),
     sel('visa_status', 'Visa status', ['Transferable Visa', 'Cancelled Visa', 'Own Visa With NOC', 'Visit Visa', 'Tourist Visa'], { showIf: insideUAE }),
     f('visa_reference_number', 'Visa reference number', 'text', { showIf: insideUAE }),
-    f('agency_name', 'Agency name', 'text', { showIf: fromAgency }),
-    f('agency_location', 'Agency location', 'text', { showIf: fromAgency }),
+    f('agency_name', 'Agency', 'agency', { showIf: viaPartner }),
+    f('agency_id', 'Agency ID', 'computed', { showIf: viaPartner, compute: (d) => d.agency_id || '' }),
+    f('agency_location', 'Agency location', 'text', { showIf: viaPartner }),
     f('agent_id', 'Agent ID', 'text', { showIf: fromAgent }),
     f('referrer_name', 'Referrer name', 'text', { showIf: namedReferrer }),
   ] },
@@ -59,6 +50,24 @@ export const SECTIONS = [
     sel('living_arrangement', 'Living arrangement', LIVING_ARRANGEMENTS),
     sel('preferred_day_off', 'Preferred day off', ['Friday', 'Saturday', 'Sunday', 'Any Day']),
     f('preference_notes', 'Other preferences', 'textarea'),
+  ] },
+  { id: 'experience', title: 'Work experience', blurb: 'Add every job you have held, newest first. Uploading your CV below can fill this for you.', fields: [
+    f('work_experience', 'Experience records', 'list', { addLabel: 'Add experience', item: [
+      f('position', 'Position'), f('country', 'Country', 'country'), f('employer', 'Employer'),
+      f('months', 'Period in months', 'number'), f('main_duties', 'Main duties', 'textarea'),
+    ] }),
+  ] },
+  { id: 'uploads', title: 'Document center', blurb: 'We read the details from your documents, so you type less in the sections below.', custom: true, fields: [
+    f('passport_file', 'Passport photo page', 'file', req),
+    f('cv_file', 'CV or resume', 'file'),
+    f('visa_file', 'UAE visa', 'file', { showIf: insideUAE }),
+    f('emirates_id_file', 'Emirates ID', 'file', { showIf: insideUAE }),
+    f('labour_card_file', 'Labour card', 'file', { showIf: insideUAE }),
+    f('insurance_card_file', 'Health insurance card', 'file', { showIf: insideUAE }),
+    f('profile_picture', 'Profile picture', 'image', req),
+    f('full_body_picture', 'Full body picture', 'image', req),
+    f('intro_video_file', 'Introduction video', 'video'),
+    f('intro_video_link', 'Introduction video link'),
   ] },
   { id: 'documents', title: 'Document repository', blurb: 'Any other certificates, clearances or IDs you want us to keep.', fields: [
     f('documents', 'Documents', 'list', { addLabel: 'Add document', item: [
@@ -83,15 +92,13 @@ export const SECTIONS = [
     f('mobile_number', 'Mobile number', 'text', req), f('family_contact_number', 'Family contact number'), f('email', 'Email'),
     f('facebook_account', 'Facebook account'), f('tiktok_account', 'TikTok account'), f('instagram_account', 'Instagram account'),
   ] },
-  { id: 'education', title: 'Education', blurb: 'Your highest level of schooling and certificates.', fields: [
+  { id: 'education', title: 'Education', blurb: 'Tap to open. Your highest level of schooling and certificates.', collapsed: true, fields: [
     sel('education_level', 'Education level', ['Vocational', 'High School Undergraduate', 'High School Graduate', 'College Undergraduate', 'College Level', 'College Graduate'], req),
-    f('school', 'School'), f('course', 'Course'), f('certifications', 'Certifications', 'textarea'),
-  ] },
-  { id: 'experience', title: 'Work experience', blurb: 'Add every job you have held, newest first.', fields: [
-    f('work_experience', 'Experience records', 'list', { addLabel: 'Add experience', item: [
-      f('position', 'Position'), f('country', 'Country'), f('employer', 'Employer'),
-      f('months', 'Period in months', 'number'), f('main_duties', 'Main duties', 'textarea'),
+    f('school', 'School'), f('course', 'Course'),
+    f('education', 'More education', 'list', { addLabel: 'Add more education', item: [
+      f('school', 'School'), f('course', 'Course'), f('year_completed', 'Year completed'),
     ] }),
+    f('certifications', 'Certifications', 'textarea'),
   ] },
   { id: 'skills', title: 'Work skills', blurb: 'Rate yourself honestly from 0 (no experience) to 3 (expert).', fields: [
     f('skills', 'Skills', 'rating'), f('other_skills', 'Other skills', 'textarea'),
@@ -134,7 +141,7 @@ export const SECTIONS = [
   { id: 'emergency', title: 'Emergency contact', blurb: 'Someone we can call if anything happens.', fields: [
     f('emergency_name', 'Full name', 'text', req), f('emergency_relationship', 'Relationship'),
     f('emergency_telephone', 'Telephone number'), f('emergency_mobile', 'Mobile number', 'text', req),
-    f('emergency_address', 'Address'), f('emergency_country', 'Country'),
+    f('emergency_address', 'Address'), f('emergency_country', 'Country', 'country'),
   ] },
   { id: 'declaration', title: 'Declaration and digital consent', blurb: 'Read carefully. Signing acts as your electronic signature.', fields: [] },
 ];

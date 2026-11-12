@@ -44,6 +44,10 @@
     "agency_name": {
       "type": "string"
     },
+    "agency_id": {
+      "type": "string",
+      "description": "Agency id, filled when the applicant picks a partner agency"
+    },
     "agent_id": {
       "type": "string"
     },
@@ -66,6 +70,10 @@
     },
     "visa_reference_number": {
       "type": "string"
+    },
+    "visa_file": {
+      "type": "string",
+      "description": "Private file uri of the UAE visa"
     },
     "full_name": {
       "type": "string"
@@ -132,6 +140,24 @@
     },
     "course": {
       "type": "string"
+    },
+    "education": {
+      "type": "array",
+      "description": "Additional education records",
+      "items": {
+        "type": "object",
+        "properties": {
+          "school": {
+            "type": "string"
+          },
+          "course": {
+            "type": "string"
+          },
+          "year_completed": {
+            "type": "string"
+          }
+        }
+      }
     },
     "certifications": {
       "type": "string"
@@ -308,12 +334,12 @@
     "full_body_picture": {
       "type": "string"
     },
-    "intro_video_file": {
-      "type": "string",
-      "description": "Private file uri of the uploaded introduction video"
-    },
     "intro_video_link": {
       "type": "string"
+    },
+    "cv_file": {
+      "type": "string",
+      "description": "Private file uri of the uploaded CV"
     },
     "documents": {
       "type": "array",
@@ -398,6 +424,10 @@
     "availability_status": {
       "type": "string",
       "description": "Copy of the staff-set availability, for filtering"
+    },
+    "intro_video_file": {
+      "type": "string",
+      "description": "Private file uri of the uploaded introduction video"
     }
   },
   "required": [],

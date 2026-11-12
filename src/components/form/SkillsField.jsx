@@ -14,7 +14,7 @@ export default function SkillsField({ value, onChange }) {
               <div className="flex gap-1.5">
                 {[0, 1, 2, 3].map((n) => (
                   <button key={n} type="button" aria-label={`${skill}: ${SKILL_LEVELS[n]}`} onClick={() => onChange({ ...skills, [skill]: n })}
-                    className={`h-10 w-10 rounded-full text-sm transition-colors ${level === n ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-secondary'}`}>
+                    className={`h-10 w-10 rounded-full text-sm transition-colors ${level === n ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted'}`}>
                     {n}
                   </button>
                 ))}

@@ -18,7 +18,7 @@ export default function WorkerRow({ worker, office }) {
         </div>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1.5 text-[11px]">
-        <span className="rounded-full bg-secondary px-2.5 py-1">{office?.status || 'Available'}</span>
+        <span className="rounded-full bg-muted px-2.5 py-1">{office?.status || 'Available'}</span>
         {worker.is_ready && <span className="rounded-full bg-primary px-2.5 py-1 text-primary-foreground">Ready</span>}
         {office?.approved && <span className="rounded-full border border-accent px-2.5 py-1 text-accent-foreground">Approved</span>}
       </div>

@@ -42,7 +42,7 @@ export default function FileField({ value, onChange, image = false }) {
           {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
         </div>
         {value && !busy && <button type="button" onClick={view} className="text-sm underline underline-offset-4">View</button>}
-        <button type="button" disabled={busy} onClick={() => input.current.click()} className="flex items-center gap-2 rounded-full bg-secondary px-4 py-2.5 text-sm font-medium transition-colors hover:bg-primary hover:text-primary-foreground">
+        <button type="button" disabled={busy} onClick={() => input.current.click()} className="flex items-center gap-2 rounded-full bg-muted px-4 py-2.5 text-sm font-medium transition-colors hover:bg-primary hover:text-primary-foreground">
           <Upload className="h-4 w-4" /> {value ? 'Replace' : 'Upload'}
         </button>
       </div>

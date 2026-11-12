@@ -12,7 +12,7 @@ import useMe from '@/hooks/useMe';
 import { useMyPassport, usePassport } from '@/hooks/usePassport';
 import { saveWorker } from '@/lib/workerApi';
 import { isStaff } from '@/lib/roles';
-import { SECTIONS, sectionDone, sectionVisible, computeCompletion, fieldLabelFor } from '@/lib/passportSchema';
+import { SECTIONS, sectionDone, sectionVisible, computeCompletion, fieldLabelFor, filled as hasValue } from '@/lib/passportSchema';
 
 const SERVER_FIELDS = ['completion_percent', 'is_ready', 'marketability_score', 'marketability_breakdown', 'consent_accepted', 'consent_name', 'consent_timestamp'];
 
@@ -37,6 +37,8 @@ export default function PassportEdit() {
   const dirty = useRef({});
   const timer = useRef(null);
   const saveRef = useRef(null);
+  const dataRef = useRef(null);
+  dataRef.current = data;
 
   useEffect(() => { if (passport && !data) setData(passport); }, [passport, data]);
   const scrolled = useRef(false);
@@ -92,8 +94,11 @@ export default function PassportEdit() {
     dirty.current = { ...dirty.current, [key]: val };
     schedule();
   };
-  const mergeExtracted = (fields, label) => {
-    if (!fields || !Object.keys(fields).length) return;
+  // Lists (and everything from a CV) only fill what is still empty, so typed answers are never replaced.
+  const mergeExtracted = (found, label, fillOnly) => {
+    const cur = dataRef.current;
+    const fields = Object.fromEntries(Object.entries(found || {}).filter(([k, v]) => !((fillOnly || Array.isArray(v)) && hasValue(cur[k]))));
+    if (!Object.keys(fields).length) return;
     setData((d) => ({ ...d, ...fields }));
     dirty.current = { ...dirty.current, ...fields };
     setFilled({ label, keys: Object.keys(fields) });
@@ -156,7 +161,7 @@ export default function PassportEdit() {
             );
           }
           return (
-            <SectionCard key={s.id} id={s.id} title={s.title} blurb={s.blurb} number={numbers[s.id]} done={sectionDone(s, data)}>
+            <SectionCard key={s.id} id={s.id} title={s.title} blurb={s.blurb} number={numbers[s.id]} done={sectionDone(s, data)} collapsible={!!s.collapsed}>
               {s.id === 'uploads' ? <DocumentsStep data={data} onChange={change} onExtracted={mergeExtracted} />
                 : s.id === 'declaration' ? <Declaration data={data} readOnly={!!id} saving={saving} onSubmit={sign} />
                   : <SectionForm fields={s.fields} data={data} onChange={change} />}

@@ -72,7 +72,7 @@ export default function SmartUpload({ label, hint, value, onChange, onExtracted,
       </div>
       <div className="mt-3 flex gap-2">
         <button type="button" disabled={busy} onClick={() => input.current && input.current.click()}
-          className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-secondary px-4 text-sm font-medium transition-colors hover:bg-primary hover:text-primary-foreground disabled:opacity-50">
+          className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-muted px-4 text-sm font-medium transition-colors hover:bg-primary hover:text-primary-foreground disabled:opacity-50">
           <Upload className="h-4 w-4" /> {value ? 'Replace' : video ? 'Upload video' : 'Upload or take photo'}
         </button>
         {value && !busy && (

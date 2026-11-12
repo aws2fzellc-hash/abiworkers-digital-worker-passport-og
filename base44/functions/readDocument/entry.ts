@@ -47,6 +47,42 @@ const SPECS = {
     },
     dates: ['insurance_effectivity_date', 'insurance_expiry_date'],
   },
+  visa: {
+    label: 'UAE residence or entry visa',
+    fields: {
+      full_name: 'holder name in English as printed',
+      nationality: 'nationality',
+      passport_number: 'passport number',
+      visa_reference_number: 'visa file number, UID or reference number',
+    },
+    dates: [],
+  },
+  cv: {
+    label: 'CV or resume',
+    fields: {
+      full_name: 'full name',
+      email: 'email address',
+      mobile_number: 'mobile phone number',
+      home_address: 'home address',
+      certifications: 'certificates and trainings listed, comma separated',
+      other_skills: 'skills listed, comma separated',
+    },
+    dates: [],
+    lists: {
+      work_experience: {
+        position: 'job title',
+        country: 'country of the job, in English',
+        employer: 'employer or company name',
+        main_duties: 'short summary of the duties',
+        months: 'total length of the job in months, as a number',
+      },
+      education: {
+        school: 'school name',
+        course: 'course or degree',
+        year_completed: 'year completed',
+      },
+    },
+  },
 };
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -86,10 +122,15 @@ export default async function(req) {
 
     const properties = {};
     for (const [key, description] of Object.entries(spec.fields)) properties[key] = { type: 'string', description };
+    for (const [key, shape] of Object.entries(spec.lists || {})) {
+      const item = {};
+      for (const [k, description] of Object.entries(shape)) item[k] = { type: 'string', description };
+      properties[key] = { type: 'array', items: { type: 'object', properties: item } };
+    }
 
     const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: [
-        `Read this photo of a ${spec.label} belonging to a job applicant.`,
+        `Read this photo or scan of a ${spec.label} belonging to a job applicant.`,
         'Return only what is actually printed and readable on the document.',
         'Never guess and never invent a value. Leave out anything you cannot read clearly.',
         'Return every date as YYYY-MM-DD.',
@@ -103,7 +144,7 @@ export default async function(req) {
     for (const key of Object.keys(spec.fields)) {
       const value = raw[key];
       if (typeof value !== 'string') continue;
-      const text = value.trim().slice(0, 120);
+      const text = value.trim().slice(0, 300);
       if (!text) continue;
       if (spec.dates.includes(key)) {
         const iso = toISO(text);
@@ -111,6 +152,23 @@ export default async function(req) {
       } else {
         fields[key] = text;
       }
+    }
+    for (const [key, shape] of Object.entries(spec.lists || {})) {
+      const rows = (Array.isArray(raw[key]) ? raw[key] : []).slice(0, 15).map((row) => {
+        const out = {};
+        for (const k of Object.keys(shape)) {
+          const text = String((row && row[k]) ?? '').trim().slice(0, 300);
+          if (!text) continue;
+          if (k === 'months') {
+            const n = Math.round(Number(text.replace(/[^\d.]/g, '')));
+            if (n > 0) out[k] = n;
+          } else {
+            out[k] = text;
+          }
+        }
+        return out;
+      }).filter((r) => Object.keys(r).length);
+      if (rows.length) fields[key] = rows;
     }
     return Response.json({ fields });
   } catch (error) {

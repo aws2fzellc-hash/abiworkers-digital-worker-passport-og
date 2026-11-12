@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { Link2, Video } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import SmartUpload from '@/components/form/SmartUpload';
+import { insideUAE } from '@/lib/passportSchema';
 
 const TILES = [
   { key: 'passport_file', label: 'Passport photo page', kind: 'passport', hint: 'The page with your photo', required: true },
-  { key: 'emirates_id_file', label: 'Emirates ID', kind: 'emirates_id', hint: 'The front of your Emirates ID' },
-  { key: 'labour_card_file', label: 'Labour card', kind: 'labour_card', hint: 'Only if you have a UAE labour card' },
-  { key: 'insurance_card_file', label: 'Health insurance card', kind: 'insurance_card', hint: 'Only if you have health insurance' },
+  { key: 'cv_file', label: 'CV or resume', kind: 'cv', hint: 'We add your work history and education for you', fillOnly: true },
+  { key: 'visa_file', label: 'UAE visa', kind: 'visa', hint: 'Your visa page or e-visa', uae: true },
+  { key: 'emirates_id_file', label: 'Emirates ID', kind: 'emirates_id', hint: 'The front of your Emirates ID', uae: true },
+  { key: 'labour_card_file', label: 'Labour card', kind: 'labour_card', hint: 'Only if you have a UAE labour card', uae: true },
+  { key: 'insurance_card_file', label: 'Health insurance card', kind: 'insurance_card', hint: 'Only if you have health insurance', uae: true },
 ];
 
 export default function DocumentsStep({ data, onChange, onExtracted }) {
@@ -21,10 +24,10 @@ export default function DocumentsStep({ data, onChange, onExtracted }) {
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {TILES.map((t) => (
+        {TILES.filter((t) => !t.uae || insideUAE(data) || data[t.key]).map((t) => (
           <SmartUpload key={t.key} label={t.label} hint={t.hint} required={t.required} kind={t.kind}
             value={data[t.key]} onChange={(v) => onChange(t.key, v)}
-            onExtracted={(fields) => onExtracted(fields, t.label.toLowerCase())} />
+            onExtracted={(fields) => onExtracted(fields, t.label.toLowerCase(), t.fillOnly)} />
         ))}
       </div>
 
