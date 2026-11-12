@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, Loader2, Plus, Sparkles, X } from 'lucide-react';
+import { ArrowDown, Loader2, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Loader from '@/components/Loader';
 import SectionCard from '@/components/form/SectionCard';
 import SectionForm from '@/components/form/SectionForm';
-import DocumentsStep from '@/components/form/DocumentsStep';
+import UploadTiles from '@/components/form/UploadTiles';
+import VideoStep from '@/components/form/VideoStep';
 import Declaration from '@/components/form/Declaration';
 import useMe from '@/hooks/useMe';
 import { useMyPassport, usePassport } from '@/hooks/usePassport';
 import { saveWorker } from '@/lib/workerApi';
 import { isStaff } from '@/lib/roles';
-import { SECTIONS, sectionDone, sectionVisible, computeCompletion, fieldLabelFor, filled as hasValue } from '@/lib/passportSchema';
+import { SECTIONS, sectionDone, sectionBlocked, sectionVisible, fieldVisible, computeCompletion, fieldLabelFor, filled as hasValue } from '@/lib/passportSchema';
 
 const SERVER_FIELDS = ['completion_percent', 'is_ready', 'marketability_score', 'marketability_breakdown', 'consent_accepted', 'consent_name', 'consent_timestamp'];
 
@@ -33,7 +34,7 @@ export default function PassportEdit() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [filled, setFilled] = useState(null);
-  const [revealed, setRevealed] = useState(() => new Set());
+  const [open, setOpen] = useState(undefined);
   const dirty = useRef({});
   const timer = useRef(null);
   const saveRef = useRef(null);
@@ -104,67 +105,72 @@ export default function PassportEdit() {
     setFilled({ label, keys: Object.keys(fields) });
     schedule();
   };
-  const reveal = (sectionId) => setRevealed((r) => new Set(r).add(sectionId));
-  const jump = (sectionId) => document.getElementById(`section-${sectionId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const go = (sectionId) => {
+    setOpen(sectionId);
+    setTimeout(() => document.getElementById(`section-${sectionId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
   const sign = async () => {
     const saved = await save({ consent_accepted: true });
     if (saved) navigate(id ? `/console/worker/${id}` : '/');
   };
 
   const completion = computeCompletion(data, null);
-  const shown = SECTIONS.filter((s) => sectionVisible(s, data, revealed));
-  const numbers = Object.fromEntries(shown.map((s, i) => [s.id, String(i + 1).padStart(2, '0')]));
-  const firstOpen = shown.find((s) => s.id !== 'declaration' && !sectionDone(s, data));
+  const shown = SECTIONS.filter((s) => sectionVisible(s, data));
+  const firstOpen = shown.find((s) => sectionBlocked(s, data)) || (!data.consent_accepted && shown[shown.length - 1]) || null;
+  const openId = open === undefined ? (target || (firstOpen && firstOpen.id)) : open;
+  const notice = filled && (
+    <div className="mb-5 flex gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-4 text-sm">
+      <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">Filled from {filled.label}</p>
+        <p className="mt-0.5 leading-relaxed text-muted-foreground">{filled.keys.map(fieldLabelFor).join(', ')}. Please check it is correct.</p>
+      </div>
+      <button aria-label="Dismiss" onClick={() => setFilled(null)} className="text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-3xl pb-36 lg:pb-10">
       <header>
-        <p className="text-[11px] uppercase tracking-[0.3em] text-accent">{id ? 'Applicant record' : 'Abiworkers · Digital Worker Passport'}</p>
+        <p className="text-[11px] uppercase tracking-[0.3em] text-primary">{id ? 'Applicant record' : 'Abiworkers · Digital Worker Passport'}</p>
         <h1 className="mt-3 font-heading text-3xl font-light sm:text-4xl">{id ? (data.full_name || 'Application') : 'My application'}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">One form, saved as you go. Only the questions that apply to you are shown.</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">One step at a time, saved as you go. Finish a step and the next one opens.</p>
         <div className="mt-6 rounded-2xl border border-border bg-card p-5">
           <div className="flex items-baseline justify-between text-sm">
             <span className="text-muted-foreground">Profile complete</span>
             <span className="font-heading text-2xl">{completion.percent}%</span>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-accent transition-all duration-700" style={{ width: `${completion.percent}%` }} />
+            <div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${completion.percent}%` }} />
           </div>
           {firstOpen && (
-            <button onClick={() => jump(firstOpen.id)} className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
-              Continue with {firstOpen.title.toLowerCase()} <ArrowDown className="h-4 w-4" />
+            <button onClick={() => go(firstOpen.id)} className="mt-3 inline-flex items-center gap-2 text-left text-sm font-medium text-primary hover:underline">
+              Continue with {firstOpen.title.toLowerCase()} <ArrowDown className="h-4 w-4 shrink-0" />
             </button>
           )}
         </div>
       </header>
 
-      {filled && (
-        <div className="mt-4 flex gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-4 text-sm">
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-          <div className="min-w-0 flex-1">
-            <p className="font-medium">Filled from {filled.label}</p>
-            <p className="mt-0.5 leading-relaxed text-muted-foreground">{filled.keys.map(fieldLabelFor).join(', ')}. Please check it is correct.</p>
-          </div>
-          <button aria-label="Dismiss" onClick={() => setFilled(null)} className="text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
-        </div>
-      )}
-
-      <div className="mt-8 space-y-5">
-        {SECTIONS.map((s) => {
-          if (!sectionVisible(s, data, revealed)) {
-            if (!s.revealLabel) return null;
-            return (
-              <button key={s.id} type="button" onClick={() => reveal(s.id)}
-                className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-input bg-card/40 px-5 py-4 text-left text-sm text-muted-foreground transition-colors hover:border-primary hover:text-foreground">
-                <Plus className="h-4 w-4 shrink-0" /> {s.revealLabel}
-              </button>
-            );
-          }
+      <div className="mt-6 space-y-3">
+        {shown.map((s, i) => {
+          const isOpen = openId === s.id;
+          const tiles = s.fields.filter((x) => x.tile && fieldVisible(x, data));
+          const rest = s.fields.filter((x) => !x.tile && !x.custom);
+          const next = shown[i + 1];
           return (
-            <SectionCard key={s.id} id={s.id} title={s.title} blurb={s.blurb} number={numbers[s.id]} done={sectionDone(s, data)} collapsible={!!s.collapsed}>
-              {s.id === 'uploads' ? <DocumentsStep data={data} onChange={change} onExtracted={mergeExtracted} />
-                : s.id === 'declaration' ? <Declaration data={data} readOnly={!!id} saving={saving} onSubmit={sign} />
-                  : <SectionForm fields={s.fields} data={data} onChange={change} />}
+            <SectionCard key={s.id} id={s.id} title={s.title} blurb={s.blurb} number={String(i + 1).padStart(2, '0')} done={sectionDone(s, data)}
+              open={isOpen} onToggle={() => (isOpen ? setOpen(null) : go(s.id))}>
+              {notice}
+              {tiles.length > 0 && <UploadTiles tiles={tiles} data={data} onChange={change} onExtracted={mergeExtracted} />}
+              {s.id === 'media' && <VideoStep data={data} onChange={change} />}
+              {s.id === 'declaration'
+                ? <Declaration data={data} readOnly={!!id} saving={saving} onSubmit={sign} />
+                : rest.length > 0 && <div className={tiles.length ? 'mt-6' : ''}><SectionForm fields={rest} data={data} onChange={change} /></div>}
+              {next && (
+                <Button className="mt-7 h-12 w-full rounded-full" onClick={() => go(next.id)}>
+                  {sectionBlocked(s, data) || sectionDone(s, data) ? 'Continue' : 'Skip for now'}
+                </Button>
+              )}
             </SectionCard>
           );
         })}

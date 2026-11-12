@@ -18,6 +18,11 @@ const namedReferrer = (d) => ['Agent Referral', 'Employee Referral'].includes(d.
 const hasChildren = (d) => Number(d.number_of_children) > 0;
 const hasTattoo = (d) => d.visible_tattoo === 'Yes' || d.hidden_tattoo === 'Yes';
 const needsChildrenCount = (d) => !!d.marital_status && d.marital_status !== 'Single';
+// UAE-only documents show for applicants inside the UAE, or when something is already on file.
+const uaeOr = (...keys) => (d) => insideUAE(d) || keys.some((k) => filled(d[k]));
+const hasEid = uaeOr('emirates_id_file', 'emirates_id_number');
+const hasLabour = uaeOr('labour_card_file', 'labour_id', 'labour_documents_file');
+const hasInsurance = uaeOr('insurance_card_file', 'insurance_id');
 
 export const ageFrom = (dob) => {
   if (!dob) return '';
@@ -31,6 +36,7 @@ const f = (key, label, type = 'text', extra = {}) => ({ key, label, type, ...ext
 const sel = (key, label, options, extra = {}) => f(key, label, 'select', { options, ...extra });
 const req = { required: true };
 
+// Fields with `tile` are upload cards that read the document; `custom` fields are drawn by their own component.
 export const SECTIONS = [
   { id: 'referral', title: 'Referral information', blurb: 'How you found Abiworkers and where you are now.', fields: [
     sel('applicant_source', 'How did you find us?', APPLICANT_SOURCES, req),
@@ -45,37 +51,45 @@ export const SECTIONS = [
   ] },
   { id: 'preferences', title: 'Work preferences', blurb: 'Tell us the work you want.', fields: [
     f('preferred_positions', 'Preferred positions', 'multi', { options: PREFERRED_POSITIONS, required: true }),
-    f('preferred_location', 'Preferred country or emirate'),
+    f('preferred_location', 'Preferred country', 'country'),
     f('expected_salary', 'Expected monthly salary (AED)', 'number'),
     sel('living_arrangement', 'Living arrangement', LIVING_ARRANGEMENTS),
     sel('preferred_day_off', 'Preferred day off', ['Friday', 'Saturday', 'Sunday', 'Any Day']),
     f('preference_notes', 'Other preferences', 'textarea'),
   ] },
-  { id: 'experience', title: 'Work experience', blurb: 'Add every job you have held, newest first. Uploading your CV below can fill this for you.', fields: [
+  { id: 'passport', title: 'Upload passport', blurb: 'Take a clear photo of the page with your picture, in good light. We read the details and fill in the form for you.', fields: [
+    f('passport_file', 'Passport photo page', 'file', { required: true, tile: { kind: 'passport', hint: 'The page with your photo' } }),
+    f('passport_number', 'Passport number', 'text', req),
+    f('passport_place_of_issue', 'Place of issue'),
+    f('passport_date_issued', 'Date issued', 'date'),
+    f('passport_expiry_date', 'Expiry date', 'date', req),
+  ] },
+  { id: 'otherDocs', title: 'Other documents', blurb: 'Optional. Add what you have and skip the rest.', fields: [
+    f('cv_file', 'CV or resume', 'file', { tile: { kind: 'cv', hint: 'We add your work history and education for you', fillOnly: true } }),
+    f('visa_file', 'UAE visa', 'file', { showIf: uaeOr('visa_file'), tile: { kind: 'visa', hint: 'Your visa page or e-visa' } }),
+    f('emirates_id_file', 'Emirates ID', 'file', { showIf: hasEid, tile: { kind: 'emirates_id', hint: 'The front of your Emirates ID' } }),
+    f('labour_card_file', 'Labour card', 'file', { showIf: hasLabour, tile: { kind: 'labour_card', hint: 'Only if you have a UAE labour card' } }),
+    f('insurance_card_file', 'Health insurance card', 'file', { showIf: hasInsurance, tile: { kind: 'insurance_card', hint: 'Only if you have health insurance' } }),
+    f('emirates_id_number', 'Emirates ID number', 'text', { showIf: hasEid }),
+    f('labour_id', 'Labour ID', 'text', { showIf: hasLabour }),
+    f('labour_issue_date', 'Labour issue date', 'date', { showIf: hasLabour }),
+    f('labour_expiry_date', 'Labour expiry date', 'date', { showIf: hasLabour }),
+    f('labour_documents_file', 'Labour documents', 'file', { showIf: hasLabour }),
+    f('insurance_id', 'Insurance ID', 'text', { showIf: hasInsurance }),
+    f('insurance_effectivity_date', 'Insurance effectivity date', 'date', { showIf: hasInsurance }),
+    f('insurance_expiry_date', 'Insurance expiry date', 'date', { showIf: hasInsurance }),
+    f('documents', 'More documents', 'list', { addLabel: 'Add another document', item: [
+      f('name', 'Document name'), f('expiry_date', 'Expiry date', 'date'), f('file', 'Upload file', 'file'),
+    ] }),
+  ] },
+  { id: 'experience', title: 'Work experience', blurb: 'Add every job you have held, newest first. If you uploaded a CV, check what we filled in.', fields: [
     f('work_experience', 'Experience records', 'list', { addLabel: 'Add experience', item: [
       f('position', 'Position'), f('country', 'Country', 'country'), f('employer', 'Employer'),
       f('months', 'Period in months', 'number'), f('main_duties', 'Main duties', 'textarea'),
     ] }),
   ] },
-  { id: 'uploads', title: 'Document center', blurb: 'We read the details from your documents, so you type less in the sections below.', custom: true, fields: [
-    f('passport_file', 'Passport photo page', 'file', req),
-    f('cv_file', 'CV or resume', 'file'),
-    f('visa_file', 'UAE visa', 'file', { showIf: insideUAE }),
-    f('emirates_id_file', 'Emirates ID', 'file', { showIf: insideUAE }),
-    f('labour_card_file', 'Labour card', 'file', { showIf: insideUAE }),
-    f('insurance_card_file', 'Health insurance card', 'file', { showIf: insideUAE }),
-    f('profile_picture', 'Profile picture', 'image', req),
-    f('full_body_picture', 'Full body picture', 'image', req),
-    f('intro_video_file', 'Introduction video', 'video'),
-    f('intro_video_link', 'Introduction video link'),
-  ] },
-  { id: 'documents', title: 'Document repository', blurb: 'Any other certificates, clearances or IDs you want us to keep.', fields: [
-    f('documents', 'Documents', 'list', { addLabel: 'Add document', item: [
-      f('name', 'Document name'), f('expiry_date', 'Expiry date', 'date'), f('file', 'Upload file', 'file'),
-    ] }),
-  ] },
-  { id: 'personal', title: 'Personal information', blurb: 'Your identity, family and home.', fields: [
-    f('full_name', 'Full name', 'text', req), f('nationality', 'Nationality', 'text', req), f('religion', 'Religion'),
+  { id: 'personal', title: 'Personal information', blurb: 'Mostly filled from your passport. Check it is correct and add the rest.', fields: [
+    f('full_name', 'Full name', 'text', req), f('nationality', 'Nationality', 'country', req), f('religion', 'Religion'),
     f('date_of_birth', 'Date of birth', 'date', req),
     f('age', 'Age', 'computed', { compute: (d) => ageFrom(d.date_of_birth) }),
     f('place_of_birth', 'Place of birth'),
@@ -88,11 +102,7 @@ export const SECTIONS = [
     f('complexion', 'Complexion'), f('body_build', 'Body build'),
     sel('english_level', 'English', LEVELS, req), sel('arabic_level', 'Arabic', ['None', ...LEVELS]),
   ] },
-  { id: 'contact', title: 'Contact information', blurb: 'How we and your family can reach you.', fields: [
-    f('mobile_number', 'Mobile number', 'text', req), f('family_contact_number', 'Family contact number'), f('email', 'Email'),
-    f('facebook_account', 'Facebook account'), f('tiktok_account', 'TikTok account'), f('instagram_account', 'Instagram account'),
-  ] },
-  { id: 'education', title: 'Education', blurb: 'Tap to open. Your highest level of schooling and certificates.', collapsed: true, fields: [
+  { id: 'education', title: 'Education', blurb: 'Your highest level of schooling and certificates.', fields: [
     sel('education_level', 'Education level', ['Vocational', 'High School Undergraduate', 'High School Graduate', 'College Undergraduate', 'College Level', 'College Graduate'], req),
     f('school', 'School'), f('course', 'Course'),
     f('education', 'More education', 'list', { addLabel: 'Add more education', item: [
@@ -103,7 +113,7 @@ export const SECTIONS = [
   { id: 'skills', title: 'Work skills', blurb: 'Rate yourself honestly from 0 (no experience) to 3 (expert).', fields: [
     f('skills', 'Skills', 'rating'), f('other_skills', 'Other skills', 'textarea'),
   ] },
-  { id: 'health', title: 'Health and compliance', blurb: 'Declare your health history truthfully.', fields: [
+  { id: 'health', title: 'Health declaration', blurb: 'Declare your health history truthfully.', fields: [
     sel('health_status', 'Current health status', ['Excellent', 'Good', 'Fair', 'Medical Condition'], req),
     f('known_conditions', 'Known conditions', 'multi', { options: ['Diabetes', 'Hypertension', 'Asthma', 'Heart Disease', 'Kidney Disease', 'Epilepsy', 'Mental Health Condition', 'Other'], showIf: (d) => d.health_status === 'Medical Condition' }),
     f('childhood_history', 'Childhood history', 'multi', { options: ['BCG Vaccination', 'History of Pneumonia', 'History of TB', 'Lung Disease', 'Vitamin B6 Treatment', 'Vitamin B12 Treatment'] }),
@@ -114,34 +124,26 @@ export const SECTIONS = [
     sel('visible_tattoo', 'Visible tattoo', YN), sel('hidden_tattoo', 'Hidden tattoo', YN),
     f('tattoo_location', 'Tattoo location', 'text', { showIf: hasTattoo }), f('body_marks', 'Body marks'),
     f('family_medical_history', 'Family medical history', 'multi', { options: ['Anxiety', 'Depression', 'Bipolar', 'Schizophrenia', 'Diabetes', 'Hypertension', 'TB', 'Cancer', 'Genetic Conditions'] }),
+    f('home_medical_file', 'Home country medical result', 'file'),
+    f('uae_medical_file', 'UAE medical result', 'file', { showIf: insideUAE }),
   ] },
-  { id: 'medical', title: 'Medical records', blurb: 'Upload medical results. Abiworkers records the outcome.', fields: [
-    f('home_medical_file', 'Home country medical', 'file'),
-    f('uae_medical_file', 'UAE medical', 'file', { showIf: insideUAE }),
-  ] },
-  { id: 'passportInfo', title: 'Passport details', blurb: 'Check the details we read from your passport.', fields: [
-    f('passport_number', 'Passport number', 'text', req),
-    f('passport_place_of_issue', 'Place of issue'),
-    f('passport_date_issued', 'Date issued', 'date'),
-    f('passport_expiry_date', 'Expiry date', 'date', req),
-  ] },
-  { id: 'emiratesId', title: 'Emirates ID details', blurb: 'Only if you already hold an Emirates ID.', showIf: insideUAE, revealLabel: 'I have an Emirates ID to add', fields: [
-    f('emirates_id_number', 'Emirates ID number'),
-  ] },
-  { id: 'labour', title: 'Labour information', blurb: 'Only if you already hold a UAE labour card.', showIf: insideUAE, revealLabel: 'I have a UAE labour card to add', fields: [
-    f('labour_id', 'Labour ID'), f('labour_issue_date', 'Labour issue date', 'date'), f('labour_expiry_date', 'Labour expiry date', 'date'),
-    f('labour_documents_file', 'Labour documents', 'file'),
-  ] },
-  { id: 'insurance', title: 'Health insurance', blurb: 'Only if you already have health insurance.', showIf: insideUAE, revealLabel: 'I have health insurance to add', fields: [
-    f('insurance_id', 'Insurance ID'), f('insurance_effectivity_date', 'Effectivity date', 'date'), f('insurance_expiry_date', 'Expiry date', 'date'),
-  ] },
-  { id: 'bank', title: 'Bank details', blurb: 'Where your salary will be paid.', fields: [
-    f('bank_name', 'Bank name'), f('bank_branch', 'Branch'), f('bank_account_number', 'Account number'), f('iban_number', 'IBAN number'),
+  { id: 'contact', title: 'Contact information', blurb: 'How we and your family can reach you.', fields: [
+    f('mobile_number', 'Mobile number', 'text', req), f('family_contact_number', 'Family contact number'), f('email', 'Email'),
+    f('facebook_account', 'Facebook account'), f('tiktok_account', 'TikTok account'), f('instagram_account', 'Instagram account'),
   ] },
   { id: 'emergency', title: 'Emergency contact', blurb: 'Someone we can call if anything happens.', fields: [
     f('emergency_name', 'Full name', 'text', req), f('emergency_relationship', 'Relationship'),
     f('emergency_telephone', 'Telephone number'), f('emergency_mobile', 'Mobile number', 'text', req),
     f('emergency_address', 'Address'), f('emergency_country', 'Country', 'country'),
+  ] },
+  { id: 'bank', title: 'Bank details', blurb: 'Optional. Where your salary will be paid.', fields: [
+    f('bank_name', 'Bank name'), f('bank_branch', 'Branch'), f('bank_account_number', 'Account number'), f('iban_number', 'IBAN number'),
+  ] },
+  { id: 'media', title: 'Photos and videos', blurb: 'Employers look at these first. Use good light and a plain background.', fields: [
+    f('profile_picture', 'Profile picture', 'image', { required: true, tile: { image: true, hint: 'A clear photo of your face' } }),
+    f('full_body_picture', 'Full body picture', 'image', { required: true, tile: { image: true, hint: 'Standing, full length' } }),
+    f('intro_video_file', 'Introduction video', 'video', { custom: true }),
+    f('intro_video_link', 'Introduction video link', 'text', { custom: true }),
   ] },
   { id: 'declaration', title: 'Declaration and digital consent', blurb: 'Read carefully. Signing acts as your electronic signature.', fields: [] },
 ];
@@ -217,6 +219,9 @@ export function computeCompletion(p, office) {
   const isComplete = percent === 100;
   return { percent, missingDocuments, missingRequirements, isComplete, isReady: isComplete && !!office?.documents_verified };
 }
+
+// A section still missing something the applicant must fill.
+export const sectionBlocked = (section, p) => section.fields.some((x) => x.required && fieldVisible(x, p) && !filled(p[x.key]));
 
 export function sectionDone(section, p) {
   if (section.id === 'declaration') return !!p.consent_accepted;

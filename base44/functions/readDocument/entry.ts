@@ -8,7 +8,7 @@ const SPECS = {
     label: 'passport photo page',
     fields: {
       full_name: 'full name of the passport holder as printed',
-      nationality: 'nationality',
+      nationality: 'nationality, written as the English country name, for example Philippines',
       date_of_birth: 'date of birth',
       passport_number: 'passport number',
       passport_place_of_issue: 'place of issue',
@@ -21,7 +21,7 @@ const SPECS = {
     label: 'Emirates ID card',
     fields: {
       full_name: 'full name in English as printed',
-      nationality: 'nationality',
+      nationality: 'nationality, written as the English country name, for example Philippines',
       date_of_birth: 'date of birth',
       emirates_id_number: 'the 15 digit ID number',
     },
@@ -51,7 +51,7 @@ const SPECS = {
     label: 'UAE residence or entry visa',
     fields: {
       full_name: 'holder name in English as printed',
-      nationality: 'nationality',
+      nationality: 'nationality, written as the English country name, for example Philippines',
       passport_number: 'passport number',
       visa_reference_number: 'visa file number, UID or reference number',
     },

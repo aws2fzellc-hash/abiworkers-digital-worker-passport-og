@@ -13,8 +13,8 @@ import { SECTIONS, OFFICE_SECTIONS, computeCompletion } from '@/lib/passportSche
 const DOCS = {
   passport: { title: 'Worker Digital Passport', sections: SECTIONS.map((s) => s.id), office: OFFICE_SECTIONS.map((s) => s.id) },
   cv: { title: 'Abiworkers CV', sections: ['personal', 'education', 'experience', 'skills'], office: [] },
-  summary: { title: 'Worker Summary Sheet', sections: ['referral', 'personal', 'contact', 'passportInfo', 'preferences'], office: ['application', 'availability', 'medicalStatus', 'package', 'salary', 'visa'] },
-  ready: { title: 'Ready Applicant Record', sections: ['contact', 'passportInfo', 'uploads', 'documents', 'preferences'], office: ['application', 'availability', 'medicalStatus'] },
+  summary: { title: 'Worker Summary Sheet', sections: ['referral', 'personal', 'contact', 'passport', 'preferences'], office: ['application', 'availability', 'medicalStatus', 'package', 'salary', 'visa'] },
+  ready: { title: 'Ready Applicant Record', sections: ['contact', 'passport', 'otherDocs', 'media', 'preferences'], office: ['application', 'availability', 'medicalStatus'] },
 };
 
 export default function Documents() {

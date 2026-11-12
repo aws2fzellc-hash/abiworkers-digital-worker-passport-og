@@ -16,7 +16,7 @@ export const jobFields = (agencyNames) => [
   { key: 'quantity', label: 'Workers needed', type: 'number' },
   { key: 'salary_offered', label: 'Monthly salary offered (AED)', type: 'number' },
   { key: 'needed_by', label: 'Needed by', type: 'date' },
-  { key: 'nationality', label: 'Preferred nationality', type: 'text' },
+  { key: 'nationality', label: 'Preferred nationality', type: 'country' },
   { key: 'location_type', label: 'Worker location', type: 'select', options: ['Inside UAE', 'Outside UAE'] },
   { key: 'living_arrangement', label: 'Living arrangement', type: 'select', options: LIVING_ARRANGEMENTS },
   { key: 'english_level', label: 'Minimum English', type: 'select', options: ['Basic', 'Intermediate', 'Fluent'] },
