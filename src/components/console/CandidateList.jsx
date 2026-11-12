@@ -67,7 +67,7 @@ export default function CandidateList({ jobId, job }) {
               <Link to={`/console/worker/${c.worker_id}`} className="min-w-0 flex-1">
                 <p className="font-heading text-lg">{c.worker_name || 'Unnamed applicant'}</p>
                 <p className="text-xs text-muted-foreground">{[c.worker_uid, c.match_percent != null && `${c.match_percent}% match when added`].filter(Boolean).join(' · ')}</p>
-                {c.status === 'Reserved' && c.reserved_date && <p className="mt-1 text-xs font-medium text-primary">Reserved by {c.reserved_by} on {format(new Date(c.reserved_date), 'd MMM yyyy')}</p>}
+                {c.status === 'Reserved' && c.reserved_date && <p className="mt-1 text-xs font-medium text-primary">Reserved by {c.reserved_by} on {format(new Date(c.reserved_date), 'dd/MM/yyyy')}</p>}
               </Link>
               <div className="w-full sm:w-56">
                 <Select value={c.status || 'Matched'} onValueChange={(v) => (v === 'Reserved' ? setPending(c.id) : setStatus(c, v))}>

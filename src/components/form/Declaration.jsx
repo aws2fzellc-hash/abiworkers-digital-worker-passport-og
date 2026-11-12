@@ -23,13 +23,13 @@ export default function Declaration({ data, readOnly, saving, onSubmit }) {
         <div className="rounded-2xl bg-primary/5 p-5 text-sm">
           <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Electronically signed</p>
           <p className="mt-2 font-heading text-2xl">{data.consent_name}</p>
-          <p className="mt-1 text-muted-foreground">{format(new Date(data.consent_timestamp), "d MMM yyyy 'at' HH:mm:ss")}</p>
+          <p className="mt-1 text-muted-foreground">{format(new Date(data.consent_timestamp), "dd/MM/yyyy 'at' HH:mm")}</p>
         </div>
       ) : readOnly ? (
         <p className="text-sm text-muted-foreground">The applicant has not signed the declaration yet. Only the applicant can sign.</p>
       ) : (
         <div>
-          {!data.full_name && <p className="mb-3 text-sm text-destructive">Add your full name in Personal Information before signing.</p>}
+          {!data.full_name && <p className="mb-3 text-sm text-destructive">Add your full name in Personal information before signing.</p>}
           <Button disabled={!all || saving || !data.full_name} onClick={onSubmit} className="h-12 w-full rounded-full sm:w-auto sm:px-8">
             <PenLine className="mr-2 h-4 w-4" /> Sign and submit as {data.full_name || '…'}
           </Button>

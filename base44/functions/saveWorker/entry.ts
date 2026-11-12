@@ -3,7 +3,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 // The only writer of worker records. It checks who is saving, applies the change,
 // recalculates completion, the Ready flag and the marketability score, and records history.
 
-const PROFILE_KEYS = ['applicant_source', 'referrer_name', 'agency_name', 'agent_id', 'agency_location', 'location_type', 'visa_status', 'visa_reference_number',
+const PROFILE_KEYS = ['preferred_emirates', 'cv_file', 'visa_file', 'education', 'agency_id', 'applicant_source', 'referrer_name', 'agency_name', 'agent_id', 'agency_location', 'location_type', 'visa_status', 'visa_reference_number',
   'full_name', 'nationality', 'religion', 'date_of_birth', 'place_of_birth', 'marital_status', 'number_of_children', 'children_ages', 'home_address', 'province', 'city',
   'current_uae_address', 'height_cm', 'weight_kg', 'complexion', 'body_build', 'english_level', 'arabic_level', 'education_level', 'school', 'course', 'certifications',
   'work_experience', 'skills', 'other_skills', 'mobile_number', 'family_contact_number', 'email', 'facebook_account', 'tiktok_account', 'instagram_account',
@@ -11,7 +11,7 @@ const PROFILE_KEYS = ['applicant_source', 'referrer_name', 'agency_name', 'agent
   'visible_tattoo', 'hidden_tattoo', 'tattoo_location', 'body_marks', 'family_medical_history', 'home_medical_file', 'inbound_medical_file', 'uae_medical_file',
   'passport_file', 'passport_number', 'passport_place_of_issue', 'passport_date_issued', 'passport_expiry_date', 'labour_id', 'labour_issue_date', 'labour_expiry_date',
   'labour_card_file', 'labour_documents_file', 'emirates_id_number', 'emirates_id_file', 'insurance_id', 'insurance_effectivity_date', 'insurance_expiry_date',
-  'insurance_card_file', 'bank_name', 'bank_branch', 'bank_account_number', 'iban_number', 'profile_picture', 'full_body_picture', 'intro_video_link', 'documents',
+  'insurance_card_file', 'bank_name', 'bank_branch', 'bank_account_number', 'iban_number', 'profile_picture', 'full_body_picture', 'intro_video_file', 'intro_video_link', 'documents',
   'emergency_name', 'emergency_relationship', 'emergency_telephone', 'emergency_mobile', 'emergency_address', 'emergency_country',
   'preferred_positions', 'preferred_location', 'expected_salary', 'living_arrangement', 'preferred_day_off', 'preference_notes'];
 

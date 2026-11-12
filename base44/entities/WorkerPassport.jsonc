@@ -355,6 +355,13 @@
     "preferred_location": {
       "type": "string"
     },
+    "preferred_emirates": {
+      "type": "array",
+      "description": "Emirates the applicant prefers, when the preferred country is the UAE",
+      "items": {
+        "type": "string"
+      }
+    },
     "expected_salary": {
       "type": "number"
     },
@@ -394,6 +401,40 @@
     "availability_status": {
       "type": "string",
       "description": "Copy of the staff-set availability, for filtering"
+    },
+    "agency_id": {
+      "type": "string",
+      "description": "Agency id, filled when the applicant picks a partner agency"
+    },
+    "visa_file": {
+      "type": "string",
+      "description": "Private file uri of the UAE visa"
+    },
+    "education": {
+      "type": "array",
+      "description": "Additional education records",
+      "items": {
+        "type": "object",
+        "properties": {
+          "school": {
+            "type": "string"
+          },
+          "course": {
+            "type": "string"
+          },
+          "year_completed": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "cv_file": {
+      "type": "string",
+      "description": "Private file uri of the uploaded CV"
+    },
+    "intro_video_file": {
+      "type": "string",
+      "description": "Private file uri of the uploaded introduction video"
     }
   },
   "required": [],
