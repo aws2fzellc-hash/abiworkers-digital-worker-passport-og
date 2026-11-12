@@ -48,7 +48,10 @@ export default function PassportEdit() {
       scrolled.current = true;
     }
   }, [target, data]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => {
+    clearTimeout(timer.current);
+    if (Object.keys(dirty.current).length) saveRef.current();
+  }, []);
 
   if (me && staff && !id) return <Navigate to="/console" replace />;
   if (!data) return <Loader />;
