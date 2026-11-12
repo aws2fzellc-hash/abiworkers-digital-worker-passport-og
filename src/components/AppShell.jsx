@@ -6,12 +6,13 @@ import { Image } from '@/components/ui/image';
 import { isStaff, isFullAdmin } from '@/lib/roles';
 import { LanguageProvider, useLanguage } from '@/lib/i18n';
 import LanguagePicker from '@/components/LanguagePicker';
+import LanguageGate from '@/components/LanguageGate';
 
 const linkClass = ({ isActive }) =>
   `whitespace-nowrap rounded-full px-4 py-2 text-sm transition-colors ${isActive ? 'bg-secondary text-secondary-foreground' : 'text-primary-foreground/75 hover:text-primary-foreground'}`;
 
 function Shell({ me }) {
-  const { t } = useLanguage();
+  const { t, picked } = useLanguage();
   const links = isStaff(me)
     ? [['/console', 'Workers'], ['/console/ready', 'Ready Applicants'], ['/console/jobs', 'Job Orders'], ...(isFullAdmin(me) ? [['/console/reports', 'Reports'], ['/console/agencies', 'Partner Agencies'], ['/console/team', 'Team']] : [])]
     : [['/', t('My Passport')], ['/passport/edit', t('Edit Profile')]];
@@ -43,7 +44,7 @@ function Shell({ me }) {
         </nav>
       </header>
       <main className="mx-auto max-w-6xl px-5 py-8 sm:py-12 print:p-0">
-        <Outlet />
+        {me && !isStaff(me) && !picked ? <LanguageGate /> : <Outlet />}
       </main>
     </div>
   );

@@ -1,5 +1,7 @@
 // Screen text. Each row: [Arabic, Filipino, Bahasa Indonesia, Hindi, Bengali, Nepali, Sinhala].
 export default {
+  "Choose your language": ["اختر لغتك", "Piliin ang iyong wika", "Pilih bahasa Anda", "अपनी भाषा चुनें", "আপনার ভাষা বেছে নিন", "आफ्नो भाषा छान्नुहोस्", "ඔබේ භාෂාව තෝරන්න"],
+  "You can change the language at any time from the top of the screen.": ["يمكنك تغيير اللغة في أي وقت من أعلى الشاشة.", "Maaari mong palitan ang wika anumang oras mula sa itaas ng screen.", "Anda dapat mengganti bahasa kapan saja dari bagian atas layar.", "आप स्क्रीन के ऊपर से कभी भी भाषा बदल सकते हैं।", "আপনি স্ক্রিনের উপর থেকে যেকোনো সময় ভাষা বদলাতে পারেন।", "तपाईं स्क्रिनको माथिबाट जुनसुकै बेला भाषा फेर्न सक्नुहुन्छ।", "තිරයේ ඉහළින් ඔබට ඕනෑම වේලාවක භාෂාව වෙනස් කළ හැකිය."],
   "My Passport": ["جوازي", "Aking Passport", "Paspor Saya", "मेरा पासपोर्ट", "আমার পাসপোর্ট", "मेरो पासपोर्ट", "මගේ පාස්පෝට්"],
   "Edit Profile": ["تعديل الملف", "I-edit ang Profile", "Ubah Profil", "प्रोफ़ाइल बदलें", "প্রোফাইল সম্পাদনা", "प्रोफाइल सम्पादन", "පැතිකඩ සංස්කරණය"],
   "Sign out": ["تسجيل الخروج", "Mag-sign out", "Keluar", "साइन आउट", "সাইন আউট", "साइन आउट", "ඉවත් වන්න"],
