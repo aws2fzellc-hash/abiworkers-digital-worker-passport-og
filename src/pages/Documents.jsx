@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import CvDownload from '@/components/docs/CvDownload';
 import { format } from 'date-fns';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,6 +24,7 @@ const DOCS = {
 
 export default function Documents() {
   const { id } = useParams();
+  const cvRef = useRef(null);
   const [params, setParams] = useSearchParams();
   const { data: me } = useMe();
   const { data: passport } = usePassport(id);
@@ -31,7 +34,9 @@ export default function Documents() {
   if (!me || !passport) return <Loader />;
 
   const staff = isStaff(me);
-  const type = staff && DOCS[params.get('type')] ? params.get('type') : 'passport';
+  // Applicants can open their own passport and CV; the other sheets are for staff.
+  const types = staff ? Object.keys(DOCS) : ['passport', 'cv'];
+  const type = types.includes(params.get('type')) ? params.get('type') : 'passport';
   const doc = DOCS[type];
   const officeData = office || { status: 'Available' };
   const c = computeCompletion(passport, office);
@@ -42,24 +47,25 @@ export default function Documents() {
     <div className="mx-auto max-w-3xl">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link to={staff ? `/console/worker/${id}` : '/'} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4 rtl:rotate-180" /> {t('Back')}</Link>
-        <Button className="rounded-full" onClick={() => window.print()}><Printer className="h-4 w-4" /> {t('Print or save as PDF')}</Button>
-      </div>
-      {staff && (
-        <div className="mb-6 flex gap-1 overflow-x-auto print:hidden">
-          {Object.entries(DOCS).map(([key, d]) => (
-            <button key={key} onClick={() => setParams({ type: key })} className={tab(key === type)}>{d.title}</button>
-          ))}
+        <div className="flex flex-wrap gap-2">
+          {type === 'cv' && <CvDownload target={cvRef} name={`Abiworkers-CV-${passport.worker_uid || 'worker'}.pdf`} />}
+          <Button className="rounded-full" onClick={() => window.print()}><Printer className="h-4 w-4" /> {t('Print or save as PDF')}</Button>
         </div>
-      )}
+      </div>
+      <div className="mb-6 flex gap-1 overflow-x-auto print:hidden">
+        {types.map((key) => (
+          <button key={key} onClick={() => setParams({ type: key })} className={tab(key === type)}>{t(DOCS[key].title)}</button>
+        ))}
+      </div>
       {type === 'cv' && (
         <div className="mb-6 flex items-center gap-1 overflow-x-auto print:hidden">
-          <span className="mr-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">CV language</span>
+          <span className="me-2 whitespace-nowrap text-xs uppercase tracking-[0.2em] text-muted-foreground">{t('CV language')}</span>
           {CV_FORMATS.map(([key, label]) => (
             <button key={key} onClick={() => setParams({ type: 'cv', lang: key })} className={tab(key === cvFormat)}>{label}</button>
           ))}
         </div>
       )}
-      {type === 'cv' ? <CvDocument passport={passport} office={office} format={cvFormat} /> : (
+      {type === 'cv' ? <div ref={cvRef}><CvDocument passport={passport} office={office} format={cvFormat} /></div> : (
       <article className="rounded-3xl border border-border bg-white p-7 text-neutral-900 sm:p-12 print:rounded-none print:border-0 print:p-0">
         <header className="flex items-start justify-between gap-6 pb-8">
           <div>

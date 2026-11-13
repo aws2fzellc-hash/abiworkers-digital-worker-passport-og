@@ -23,9 +23,13 @@ export default function ApplicantHome({ passport, office }) {
       )}
       <ReadinessPanel completion={completion} />
       <SectionChecklist passport={passport} />
-      <Link to={`/documents/${passport.id}?type=passport`} className="inline-flex items-center gap-2 rounded-full border border-primary px-6 py-3 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground">
-        <FileText className="h-4 w-4" /> {t('View my Digital Passport')}
-      </Link>
+      <div className="flex flex-wrap gap-3">
+        {[['passport', 'View my Digital Passport'], ['cv', 'View my Abiworkers CV']].map(([type, label]) => (
+          <Link key={type} to={`/documents/${passport.id}?type=${type}`} className="inline-flex items-center gap-2 rounded-full border border-primary px-6 py-3 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground">
+            <FileText className="h-4 w-4" /> {t(label)}
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { arabic, cvPeriod } from '@/lib/cvText';
+import { arabic, cvPeriod, cvPreferences } from '@/lib/cvText';
 
 const Block = ({ title, children }) => (
   <section>
@@ -19,6 +19,7 @@ export default function CvMain({ passport: p, L, format }) {
   const jobs = p.work_experience || [];
   const months = jobs.reduce((sum, j) => sum + (Number(j.months) || 0), 0);
   const countries = [...new Set(jobs.map((j) => j.country).filter(Boolean))];
+  const prefs = cvPreferences(p, L);
   const schools = [{ school: p.school, course: p.course, level: p.education_level }, ...(p.education || [])].filter((e) => e.school || e.course || e.level);
 
   return (
@@ -58,6 +59,18 @@ export default function CvMain({ passport: p, L, format }) {
       )}
       {p.certifications && (
         <Block title={L('Certifications')}><p className="whitespace-pre-line text-[13px] leading-relaxed text-neutral-700">{p.certifications}</p></Block>
+      )}
+      {prefs.length > 0 && (
+        <Block title={L('Work preferences')}>
+          <dl className="grid grid-cols-2 gap-x-8 gap-y-3 break-inside-avoid">
+            {prefs.map(([label, value]) => (
+              <div key={label} className={label === 'Other preferences' ? 'col-span-2' : ''}>
+                <dt className="text-[9px] uppercase tracking-[0.18em] text-neutral-500">{L(label)}</dt>
+                <dd className="mt-0.5 whitespace-pre-line text-[13px] text-neutral-800">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Block>
       )}
     </div>
   );

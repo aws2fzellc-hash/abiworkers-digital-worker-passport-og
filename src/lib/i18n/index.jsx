@@ -4,6 +4,7 @@ import sections from '@/lib/i18n/sections';
 import fields from '@/lib/i18n/fields';
 import auth from '@/lib/i18n/auth';
 import welcome from '@/lib/i18n/welcome';
+import cv from '@/lib/i18n/cv';
 import { countryName } from '@/lib/countryNames';
 import ui1 from '@/lib/i18n/more/ui1';
 import ui2 from '@/lib/i18n/more/ui2';
@@ -25,7 +26,7 @@ const RTL = ['ar', 'ur'];
 const NO_TRACKING = ['ar', 'ur', 'hi', 'ne', 'si', 'my', 'th'];
 
 const AUTH_COLUMNS = ['ar', 'id', 'my', 'ne', 'am', 'hi', 'ur', 'si', 'th', 'vi'];
-const AUTH = { ...auth, ...welcome };
+const AUTH = { ...auth, ...welcome, ...cv };
 
 const fill = (s, vars) => (vars && typeof s === 'string' ? s.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m) : s);
 const translator = (lang) => {

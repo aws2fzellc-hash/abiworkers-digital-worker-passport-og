@@ -1,4 +1,4 @@
-import PrivateImage from '@/components/passport/PrivateImage';
+import CvPhoto from '@/components/docs/CvPhoto';
 import { SKILLS, ageFrom, formatDate } from '@/lib/passportSchema';
 import { arabic } from '@/lib/cvText';
 
@@ -26,7 +26,7 @@ export default function CvSidebar({ passport: p, L, format }) {
 
   return (
     <aside className="space-y-7 bg-secondary p-7 text-secondary-foreground [-webkit-print-color-adjust:exact] [print-color-adjust:exact]">
-      {p.profile_picture && <PrivateImage uri={p.profile_picture} alt="Profile" className="mx-auto h-44 w-36 rounded-2xl border-2 border-primary" />}
+      {p.profile_picture && <CvPhoto uri={p.profile_picture} />}
       {details.length > 0 && (
         <Block title={L('Personal details')}>
           <dl className="space-y-2.5">
