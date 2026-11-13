@@ -1,7 +1,7 @@
 import { format as formatDay } from 'date-fns';
 import CvSidebar from '@/components/docs/CvSidebar';
 import CvMain from '@/components/docs/CvMain';
-import { cvLabel } from '@/lib/cvText';
+import { CV_FOOTER, arabic, cvLabel } from '@/lib/cvText';
 
 // The Abiworkers CV: a branded two-column page that prints on A4, in English, Arabic or both.
 // It shows the Worker ID and leaves out contact details and the employee number on purpose.
@@ -21,8 +21,10 @@ export default function CvDocument({ passport, office, format = 'en' }) {
         <CvSidebar passport={passport} L={L} format={format} />
         <CvMain passport={passport} L={L} format={format} />
       </div>
-      <footer className="border-t border-neutral-200 px-7 py-4 text-[10px] uppercase tracking-[0.2em] text-neutral-400 sm:px-10">
-        {L('Generated')}: {formatDay(new Date(), 'dd/MM/yyyy')} · {L('Contact Abiworkers to interview this worker')}
+      <footer className="break-inside-avoid border-t border-neutral-200 px-7 py-4 sm:px-10">
+        <p className="text-[10px] uppercase tracking-[0.2em] text-neutral-400">{L('Generated')}: {formatDay(new Date(), 'dd/MM/yyyy')}</p>
+        {format !== 'ar' && <p dir="ltr" className="mt-2 text-[11px] leading-relaxed text-neutral-500">{CV_FOOTER}</p>}
+        {format !== 'en' && <p dir="rtl" className="mt-2 text-[11px] leading-relaxed text-neutral-500">{arabic(CV_FOOTER)}</p>}
       </footer>
     </article>
   );

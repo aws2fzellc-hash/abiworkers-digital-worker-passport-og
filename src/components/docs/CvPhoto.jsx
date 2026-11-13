@@ -8,7 +8,7 @@ const toDataUrl = (blob) => new Promise((resolve) => {
 });
 
 // The CV photo is loaded into the page itself, so it also appears in the printed and downloaded PDF.
-export default function CvPhoto({ uri }) {
+export default function CvPhoto({ uri, label = 'Profile photo' }) {
   const { data } = useQuery({
     queryKey: ['cvPhoto', uri],
     staleTime: Infinity,
@@ -18,7 +18,7 @@ export default function CvPhoto({ uri }) {
     },
   });
   return (
-    <div role="img" aria-label="Profile photo" style={data ? { backgroundImage: `url(${data})` } : undefined}
+    <div role="img" aria-label={label} style={data ? { backgroundImage: `url(${data})` } : undefined}
       className="mx-auto h-44 w-36 rounded-2xl border-2 border-primary bg-secondary-foreground/10 bg-cover bg-center [-webkit-print-color-adjust:exact] [print-color-adjust:exact]" />
   );
 }

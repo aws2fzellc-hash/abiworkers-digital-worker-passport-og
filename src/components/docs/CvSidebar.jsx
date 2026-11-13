@@ -27,6 +27,7 @@ export default function CvSidebar({ passport: p, L, format }) {
   return (
     <aside className="space-y-7 bg-secondary p-7 text-secondary-foreground [-webkit-print-color-adjust:exact] [print-color-adjust:exact]">
       {p.profile_picture && <CvPhoto uri={p.profile_picture} />}
+      {p.full_body_picture && <CvPhoto uri={p.full_body_picture} label="Full body photo" />}
       {details.length > 0 && (
         <Block title={L('Personal details')}>
           <dl className="space-y-2.5">
