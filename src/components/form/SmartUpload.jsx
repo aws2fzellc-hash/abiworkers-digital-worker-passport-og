@@ -18,6 +18,7 @@ export default function SmartUpload({ label, hint, value, onChange, onExtracted,
   const upload = async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
+    const replacing = !!value;
     setBusy(true);
     setError('');
     try {
@@ -27,7 +28,7 @@ export default function SmartUpload({ label, hint, value, onChange, onExtracted,
         setReading(true);
         try {
           const fields = await readDocument(file_uri, kind);
-          if (Object.keys(fields).length) onExtracted(fields);
+          if (Object.keys(fields).length) onExtracted(fields, replacing);
           else setError(READ_FAIL);
         } catch {
           setError(READ_FAIL);

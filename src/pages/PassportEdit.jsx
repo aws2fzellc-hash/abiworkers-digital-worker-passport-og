@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, Loader2, Sparkles, X } from 'lucide-react';
+import { ArrowDown, CheckCircle2, Loader2, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Loader from '@/components/Loader';
 import SectionCard from '@/components/form/SectionCard';
@@ -100,7 +100,7 @@ export default function PassportEdit() {
     dirty.current = { ...dirty.current, [key]: val };
     schedule();
   };
-  // Lists (and everything from a CV) only fill what is still empty, so typed answers are never replaced.
+  // Lists, CVs and replaced documents only fill what is still empty, so typed answers are never replaced.
   const mergeExtracted = (found, label, fillOnly, kind) => {
     const cur = dataRef.current;
     const fields = Object.fromEntries(Object.entries(found || {}).filter(([k, v]) => !((fillOnly || Array.isArray(v)) && hasValue(cur[k]))));
@@ -193,13 +193,13 @@ export default function PassportEdit() {
         })}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur lg:static lg:mt-6 lg:rounded-2xl lg:border lg:px-5">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur lg:sticky lg:bottom-4 lg:mt-6 lg:rounded-2xl lg:border lg:px-5">
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <div className="min-w-0 flex-1 text-xs leading-snug">
             {error ? <span className="text-destructive">{t(error)}</span>
               : saving ? <span className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('Saving…')}</span>
                 : pending ? <span className="text-muted-foreground">{t('Not saved yet')}</span>
-                  : <span className="text-muted-foreground">{t('All changes saved')}</span>}
+                  : <span className="flex items-center gap-2 font-medium text-primary"><CheckCircle2 className="h-3.5 w-3.5" /> {t('All changes saved')}</span>}
           </div>
           <Button className="h-12 rounded-full px-6" disabled={saving || !pending} onClick={() => save()}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} {t('Save progress')}
