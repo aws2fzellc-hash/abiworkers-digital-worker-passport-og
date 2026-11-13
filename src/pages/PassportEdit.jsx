@@ -47,6 +47,7 @@ export default function PassportEdit() {
 
   useEffect(() => { if (passport && !data) setData(passport); }, [passport, data]);
   const scrolled = useRef(false);
+  const startOpen = useRef(undefined);
   useEffect(() => {
     if (!target || !data || scrolled.current) return;
     const el = document.getElementById(`section-${target}`);
@@ -121,7 +122,9 @@ export default function PassportEdit() {
   const completion = computeCompletion(data, null);
   const shown = SECTIONS.filter((s) => sectionVisible(s, data) && (!s.staffOnly || id));
   const firstOpen = shown.find((s) => sectionBlocked(s, data)) || (!data.consent_accepted && shown[shown.length - 1]) || null;
-  const openId = open === undefined ? (target || (firstOpen && firstOpen.id)) : open;
+  // Picked once on load, so a step never closes itself while it is being filled in.
+  if (startOpen.current === undefined) startOpen.current = target || (firstOpen && firstOpen.id) || null;
+  const openId = open === undefined ? startOpen.current : open;
   const notice = filled && (filled.kind === 'passport' ? (
     <PassportReadCard data={data} onReview={() => { setFilled(null); go('personal'); }} />
   ) : (
