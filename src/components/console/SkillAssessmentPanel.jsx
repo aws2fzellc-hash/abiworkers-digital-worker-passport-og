@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import SkillRatingRow from '@/components/console/SkillRatingRow';
 import { SKILLS, SKILL_LEVELS } from '@/lib/passportSchema';
+import { saveWorker } from '@/lib/workerApi';
 
 const METHODS = ['Interview', 'Practical Test', 'Reference Check', 'Certificate Review'];
 const A = base44.entities.SkillAssessment;
@@ -25,7 +26,9 @@ export default function SkillAssessmentPanel({ passport, me }) {
     setBusy(true);
     try {
       await A.create({ worker_id: passport.id, worker_name: passport.full_name, skills: form.skills, method: form.method, notes: form.notes, assessor_name: me.full_name || me.email });
+      await saveWorker({ action: 'assess', worker_id: passport.id });
       await qc.invalidateQueries({ queryKey });
+      ['passport', 'workers', 'history', 'readyPool', 'jobMatches'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
       setDraft(null);
     } finally {
       setBusy(false);
@@ -40,6 +43,7 @@ export default function SkillAssessmentPanel({ passport, me }) {
           ? `Last verified by ${latest.data.assessor_name} on ${format(new Date(latest.data.created_date), 'dd/MM/yyyy')} · ${latest.data.method}${latest.data.notes ? ` · ${latest.data.notes}` : ''}`
           : 'Not verified yet. Ratings below are what staff confirmed, not what the applicant entered.'}
       </p>
+      <p className="mt-2 text-sm text-muted-foreground">Verified ratings replace the applicant's own ratings in job matching and the marketability score.</p>
       <p className="mt-3 text-xs text-muted-foreground">{SKILL_LEVELS.map((l, i) => `${i} = ${l}`).join('  ·  ')}</p>
       <div className="mt-3 divide-y divide-border rounded-2xl border border-border">
         {SKILLS.map((skill) => (

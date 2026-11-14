@@ -25,7 +25,7 @@ export default function MatchCard({ worker, added, busy, onAdd }) {
             const got = worker.parts[key] ?? 0;
             return (
               <span key={key} className={`rounded-full px-2 py-0.5 text-[11px] ${got === max ? 'bg-primary/10 text-primary' : got > 0 ? 'bg-accent/20 text-accent-foreground' : 'bg-muted text-muted-foreground'}`}>
-                {label} {got}/{max}
+                {key === 'skills' && worker.skills_verified ? 'Verified skills' : label} {got}/{max}
               </span>
             );
           })}

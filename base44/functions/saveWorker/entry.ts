@@ -44,9 +44,10 @@ const show = (key, v) => {
   return String(v).slice(0, 300);
 };
 
-function marketability(p, o) {
+// Staff-verified ratings replace the applicant's own rating for the same skill.
+function marketability(p, o, verified) {
   const months = (p.work_experience || []).reduce((s, e) => s + (Number(e.months) || 0), 0);
-  const skillSum = Object.values(p.skills || {}).reduce((s, n) => s + Math.max(0, Math.min(3, Number(n) || 0)), 0);
+  const skillSum = Object.values({ ...(p.skills || {}), ...verified }).reduce((s, n) => s + Math.max(0, Math.min(3, Number(n) || 0)), 0);
   const breakdown = {
     experience: Math.round(Math.min(months / 60, 1) * 30),
     skills: Math.round(Math.min(skillSum / 21, 1) * 25),
@@ -101,7 +102,8 @@ export default async function(req) {
       return Response.json({ passport });
     }
 
-    if (action !== 'profile' && action !== 'office') return Response.json({ error: 'Unknown action' }, { status: 400 });
+    // 'assess' saves nothing itself: it recalculates the score after a new skills assessment.
+    if (!['profile', 'office', 'assess'].includes(action)) return Response.json({ error: 'Unknown action' }, { status: 400 });
     if (!worker_id) return Response.json({ error: 'worker_id is required' }, { status: 400 });
     if (JSON.stringify(patch).length > 200000) return Response.json({ error: 'Too much data in one save' }, { status: 400 });
 
@@ -109,11 +111,11 @@ export default async function(req) {
     if (!passport) return Response.json({ error: 'Worker not found' }, { status: 404 });
     const owner = passport.owner_user_id === user.id;
     if (action === 'profile' && !owner && !staff) return Response.json({ error: 'Forbidden' }, { status: 403 });
-    if (action === 'office' && !staff) return Response.json({ error: 'Forbidden' }, { status: 403 });
+    if (action !== 'profile' && !staff) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     const office = (await db.WorkerOffice.filter({ worker_id }))[0] || null;
     const before = action === 'profile' ? passport : (office || {});
-    const allowed = action === 'profile' ? PROFILE_KEYS : OFFICE_KEYS.filter((k) => fullAdmin || !ADMIN_ONLY.includes(k));
+    const allowed = action === 'profile' ? PROFILE_KEYS : action === 'assess' ? [] : OFFICE_KEYS.filter((k) => fullAdmin || !ADMIN_ONLY.includes(k));
     const clean = {};
     for (const k of allowed) {
       if (k in patch && JSON.stringify(norm(before[k])) !== JSON.stringify(norm(patch[k]))) clean[k] = patch[k];
@@ -155,7 +157,11 @@ export default async function(req) {
 
     const missing = REQUIRED.filter((k) => !filled(p[k])).length + (p.consent_accepted ? 0 : 1);
     const percent = Math.round(((REQUIRED.length + 1 - missing) / (REQUIRED.length + 1)) * 100);
-    const score = marketability(p, o);
+    const assessment = (await db.SkillAssessment.filter({ worker_id }, { sort: '-created_date', limit: 1 })).items[0];
+    const score = marketability(p, o, assessment?.skills || {});
+    if (action === 'assess' && score.total !== (passport.marketability_score ?? 0)) {
+      changes.push({ field: 'marketability_score', from: String(passport.marketability_score ?? 0), to: String(score.total) });
+    }
     const index = {
       completion_percent: percent, is_ready: percent === 100 && !!o.documents_verified, name_search: (p.full_name || '').toLowerCase(),
       marketability_score: score.total, marketability_breakdown: score.breakdown,
