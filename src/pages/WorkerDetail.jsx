@@ -8,6 +8,7 @@ import OfficePanel from '@/components/console/OfficePanel';
 import HistoryPanel from '@/components/console/HistoryPanel';
 import SubmissionHistory from '@/components/console/SubmissionHistory';
 import ScorePanel from '@/components/console/ScorePanel';
+import SkillAssessmentPanel from '@/components/console/SkillAssessmentPanel';
 import useMe from '@/hooks/useMe';
 import { usePassport, useOffice } from '@/hooks/usePassport';
 import { isFullAdmin } from '@/lib/roles';
@@ -36,6 +37,7 @@ export default function WorkerDetail() {
       </div>
       <ReadinessPanel completion={computeCompletion(passport, office.data)} />
       <ScorePanel passport={passport} />
+      <SkillAssessmentPanel passport={passport} me={me} />
       <OfficePanel key={office.data?.id || 'new'} passport={passport} office={office.data} me={me} canAdmin={isFullAdmin(me)} />
       <SectionChecklist passport={passport} editBase={`/passport/edit?id=${id}&`} />
       <SubmissionHistory filter={{ worker_id: id }} />

@@ -1,0 +1,61 @@
+{
+  "name": "SkillAssessment",
+  "type": "object",
+  "properties": {
+    "worker_id": {
+      "type": "string",
+      "description": "WorkerPassport id"
+    },
+    "worker_name": {
+      "type": "string"
+    },
+    "skills": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Skill name to staff-verified rating 0-3"
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "Interview",
+        "Practical Test",
+        "Reference Check",
+        "Certificate Review"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "yellow"
+      ],
+      "description": "How the ratings were verified"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "assessor_name": {
+      "type": "string",
+      "description": "Staff member who made the assessment"
+    }
+  },
+  "required": [
+    "worker_id",
+    "method"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "created_by_id": "server-only"
+    },
+    "delete": false
+  }
+}
