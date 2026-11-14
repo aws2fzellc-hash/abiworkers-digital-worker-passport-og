@@ -131,6 +131,27 @@
     },
     "uae_entry_date": {
       "type": "string"
+    },
+    "deployment_owner": {
+      "type": "string",
+      "description": "Staff member responsible for the deployment"
+    },
+    "travel_date": {
+      "type": "string",
+      "description": "Day the worker travels, YYYY-MM-DD"
+    },
+    "flight_details": {
+      "type": "string"
+    },
+    "deployment_date": {
+      "type": "string",
+      "description": "Day the worker starts with the employer, YYYY-MM-DD"
+    },
+    "arrival_confirmed": {
+      "type": "boolean"
+    },
+    "deployment_notes": {
+      "type": "string"
     }
   },
   "required": [

@@ -29,6 +29,9 @@
         "Interview Requested",
         "Interview Scheduled",
         "Selected",
+        "Offer Made",
+        "Offer Accepted",
+        "Offer Declined",
         "Reserved",
         "Withdrawn",
         "Rejected"
@@ -40,6 +43,9 @@
         "purple",
         "purple",
         "yellow",
+        "yellow",
+        "green",
+        "red",
         "green",
         "red",
         "red"
@@ -61,6 +67,47 @@
     "reserved_reason": {
       "type": "string",
       "description": "Why the worker is being held for this job order"
+    },
+    "interview_date": {
+      "type": "string",
+      "description": "Interview day, YYYY-MM-DD"
+    },
+    "interview_time": {
+      "type": "string",
+      "description": "Interview time, HH:mm"
+    },
+    "interviewer": {
+      "type": "string",
+      "description": "Who interviews the worker"
+    },
+    "interview_result": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Passed",
+        "Failed",
+        "No Show"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "red",
+        "yellow"
+      ]
+    },
+    "interview_notes": {
+      "type": "string"
+    },
+    "offer_salary": {
+      "type": "number",
+      "description": "Monthly salary offered, AED"
+    },
+    "offer_date": {
+      "type": "string",
+      "description": "Day the offer was made, YYYY-MM-DD"
+    },
+    "offer_notes": {
+      "type": "string"
     }
   },
   "required": [

@@ -188,6 +188,10 @@ export const OFFICE_SECTIONS = [
     f('visa_type', 'Visa Type'), f('visa_issue_date', 'Visa Issue Date', 'date'), f('visa_expiry_date', 'Visa Expiry Date', 'date'),
     f('center_arrival_date', 'Center Arrival Date', 'date'), f('uae_entry_date', 'UAE Entry Date', 'date'),
   ] },
+  { id: 'deployment', title: 'Deployment', fields: [
+    f('deployment_owner', 'Responsible Staff'), f('travel_date', 'Travel Date', 'date'), f('flight_details', 'Flight Details'),
+    f('deployment_date', 'Deployment Date', 'date'), f('arrival_confirmed', 'Arrival confirmed', 'switch'), f('deployment_notes', 'Deployment Notes', 'textarea'),
+  ] },
 ];
 
 export const filled = (v) => {

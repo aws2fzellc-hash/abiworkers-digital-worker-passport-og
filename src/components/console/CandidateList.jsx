@@ -10,6 +10,8 @@ import { Trash2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Loader from '@/components/Loader';
 import { logCandidateEvent } from '@/lib/candidateHistory';
+import CandidateStageForm from '@/components/console/CandidateStageForm';
+import { stageSummary } from '@/lib/candidateStage';
 import useJobCandidates, { JobCandidate, CANDIDATE_STATUSES } from '@/hooks/useJobCandidates';
 
 export default function CandidateList({ jobId, job }) {
@@ -18,6 +20,13 @@ export default function CandidateList({ jobId, job }) {
   const refresh = () => qc.invalidateQueries({ queryKey: ['jobCandidates', jobId] });
   const [error, setError] = useState('');
   const [pending, setPending] = useState(null);
+  const [open, setOpen] = useState(null);
+  const saveStage = async (c, details) => {
+    await JobCandidate.update(c.id, details);
+    refresh();
+    setOpen(null);
+    await log(c, c.status || 'Matched', 'Details updated', { note: stageSummary({ ...c, ...details }).join(' · ') || 'Interview and offer details cleared' });
+  };
   const setStatus = async (c, status, reason = '') => {
     setError('');
     setPending(null);
@@ -35,6 +44,7 @@ export default function CandidateList({ jobId, job }) {
       data.reserved_reason = reason;
     }
     await JobCandidate.update(c.id, data);
+    if (status === 'Interview Scheduled' || status === 'Offer Made') setOpen(c.id);
     refresh();
     qc.invalidateQueries({ queryKey: ['jobMatches'] });
     await log(c, c.status || 'Matched', status, status === 'Reserved' ? { expiry_to: data.reserved_until } : undefined);
@@ -68,6 +78,7 @@ export default function CandidateList({ jobId, job }) {
                 <p className="font-heading text-lg">{c.worker_name || 'Unnamed applicant'}</p>
                 <p className="text-xs text-muted-foreground">{[c.worker_uid, c.match_percent != null && `${c.match_percent}% match when added`].filter(Boolean).join(' · ')}</p>
                 {c.status === 'Reserved' && c.reserved_date && <p className="mt-1 text-xs font-medium text-primary">Reserved by {c.reserved_by} on {format(new Date(c.reserved_date), 'dd/MM/yyyy')}</p>}
+                {stageSummary(c).map((s) => <p key={s} className="mt-1 text-xs text-muted-foreground">{s}</p>)}
               </Link>
               <div className="w-full sm:w-56">
                 <Select value={c.status || 'Matched'} onValueChange={(v) => (v === 'Reserved' ? setPending(c.id) : setStatus(c, v))}>
@@ -77,8 +88,10 @@ export default function CandidateList({ jobId, job }) {
                 {pending === c.id && <ReserveForm onReserve={(reason) => setStatus(c, 'Reserved', reason)} onCancel={() => setPending(null)} />}
                 {c.status === 'Reserved' && <ReservationExpiry candidate={c} onChange={(v) => setUntil(c, v)} />}
                 {c.status === 'Reserved' && <ReservationReason candidate={c} onChange={(v) => setReason(c, v)} />}
+                <button type="button" onClick={() => setOpen(open === c.id ? null : c.id)} className="mt-2 text-xs font-medium text-primary underline-offset-4 hover:underline">Interview &amp; offer details</button>
               </div>
               <button aria-label="Remove candidate" onClick={() => remove(c)} className="text-muted-foreground transition-colors hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+              {open === c.id && <CandidateStageForm candidate={c} onSave={(details) => saveStage(c, details)} onCancel={() => setOpen(null)} />}
             </div>
           ))}
           {data.length === 0 && <p className="rounded-2xl border border-dashed border-border py-10 text-center text-sm text-muted-foreground">No candidates yet.</p>}

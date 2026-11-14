@@ -18,7 +18,8 @@ const PROFILE_KEYS = ['preferred_emirates', 'cv_file', 'visa_file', 'education',
 const OFFICE_KEYS = ['status', 'remarks', 'info_request', 'documents_verified', 'approved', 'sharing_authorized', 'availability_status', 'available_from',
   'availability_notes', 'home_medical_status', 'inbound_medical_status', 'uae_medical_status', 'package_name', 'designation', 'position', 'contract_period',
   'basic_salary', 'accommodation', 'transportation', 'phone_allowance', 'ticket_allowance', 'other_allowance', 'mol_number', 'visa_type', 'visa_issue_date',
-  'visa_expiry_date', 'center_arrival_date', 'uae_entry_date'];
+  'visa_expiry_date', 'center_arrival_date', 'uae_entry_date',
+  'deployment_owner', 'travel_date', 'flight_details', 'deployment_date', 'arrival_confirmed', 'deployment_notes'];
 const ADMIN_ONLY = ['approved', 'sharing_authorized'];
 const SOURCES = ['Facebook', 'TikTok', 'Agency', 'Direct', 'Referral'];
 const SALARY_KEYS = ['basic_salary', 'accommodation', 'transportation', 'phone_allowance', 'ticket_allowance', 'other_allowance'];
