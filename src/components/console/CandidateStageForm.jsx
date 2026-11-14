@@ -16,7 +16,7 @@ export default function CandidateStageForm({ candidate, onSave, onCancel }) {
     e.preventDefault();
     setBusy(true);
     try {
-      await onSave({ ...form, interview_result: form.interview_result || undefined, offer_salary: form.offer_salary === '' ? undefined : Number(form.offer_salary) });
+      await onSave({ ...form, interview_result: form.interview_result || null, offer_salary: form.offer_salary === '' ? null : Number(form.offer_salary) });
     } finally {
       setBusy(false);
     }
@@ -30,9 +30,12 @@ export default function CandidateStageForm({ candidate, onSave, onCancel }) {
         <label className={label}>Time<Input type="time" className={input} value={form.interview_time} onChange={set('interview_time')} /></label>
         <label className={label}>Interviewer<Input className={input} value={form.interviewer} onChange={set('interviewer')} /></label>
         <div className={label}>Result
-          <Select value={form.interview_result} onValueChange={set('interview_result')}>
-            <SelectTrigger className={input}><SelectValue placeholder="Not set" /></SelectTrigger>
-            <SelectContent>{INTERVIEW_RESULTS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+          <Select value={form.interview_result || 'none'} onValueChange={(v) => set('interview_result')(v === 'none' ? '' : v)}>
+            <SelectTrigger className={input}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Not set</SelectItem>
+              {INTERVIEW_RESULTS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
           </Select>
         </div>
         <label className={`${label} sm:col-span-2 lg:col-span-4`}>Feedback and next step<Input className={input} value={form.interview_notes} onChange={set('interview_notes')} /></label>

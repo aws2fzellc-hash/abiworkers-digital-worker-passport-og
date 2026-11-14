@@ -12,6 +12,7 @@ import Loader from '@/components/Loader';
 import { logCandidateEvent } from '@/lib/candidateHistory';
 import CandidateStageForm from '@/components/console/CandidateStageForm';
 import { stageSummary } from '@/lib/candidateStage';
+import { saveWorker } from '@/lib/workerApi';
 import useJobCandidates, { JobCandidate, CANDIDATE_STATUSES } from '@/hooks/useJobCandidates';
 
 export default function CandidateList({ jobId, job }) {
@@ -48,6 +49,14 @@ export default function CandidateList({ jobId, job }) {
     refresh();
     qc.invalidateQueries({ queryKey: ['jobMatches'] });
     await log(c, c.status || 'Matched', status, status === 'Reserved' ? { expiry_to: data.reserved_until } : undefined);
+    if (status === 'Offer Accepted') await hire(c);
+  };
+  // An accepted offer hires the worker, unless the office record already shows Hired or Deployed.
+  const hire = async (c) => {
+    const office = (await base44.entities.WorkerOffice.filter({ worker_id: c.worker_id }))[0];
+    if (['Hired', 'Deployed'].includes(office?.status)) return;
+    await saveWorker({ action: 'office', worker_id: c.worker_id, patch: { status: 'Hired' } });
+    ['office', 'workers', 'passport', 'workerCounts', 'history', 'readyPool', 'jobMatches'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
   };
   const setUntil = async (c, reserved_until) => {
     await JobCandidate.update(c.id, { reserved_until });
