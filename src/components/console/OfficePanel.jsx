@@ -12,15 +12,20 @@ export default function OfficePanel({ passport, office, me, canAdmin }) {
   const [dirty, setDirty] = useState({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
+  const verificationChanged = 'documents_verified' in dirty && dirty.documents_verified !== office?.documents_verified;
   const change = (key, val) => { setSaved(false); setData((d) => ({ ...d, [key]: val })); setDirty((d) => ({ ...d, [key]: val })); };
 
   const save = async () => {
+    setError('');
     setSaving(true);
     try {
       await saveWorker({ action: 'office', worker_id: passport.id, patch: dirty });
       setDirty({});
       setSaved(true);
       ['office', 'workers', 'passport', 'workerCounts', 'history', 'readyPool'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+    } catch (e) {
+      setError(e.response?.data?.error || e.message);
     } finally {
       setSaving(false);
     }
@@ -38,7 +43,9 @@ export default function OfficePanel({ passport, office, me, canAdmin }) {
           </div>
         ))}
       </div>
-      {data.approved && data.approved_by && <p className="mt-4 text-xs text-muted-foreground">Approved by {data.approved_by}</p>}
+      {office?.approved_by && <p className="mt-4 text-xs text-muted-foreground">Reviewed by {office.approved_by}</p>}
+      {verificationChanged && !dirty.remarks?.trim() && <p className="mt-4 text-sm text-muted-foreground">Enter the reason for changing document verification in Remarks.</p>}
+      {error && <p className="mt-4 text-sm text-destructive" role="alert">{error}</p>}
       <Button className="mt-6 h-12 rounded-full px-8" disabled={saving || Object.keys(dirty).length === 0} onClick={save}>
         {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : saved ? <Check className="mr-2 h-4 w-4" /> : null}
         {saved ? 'Saved' : 'Save office record'}

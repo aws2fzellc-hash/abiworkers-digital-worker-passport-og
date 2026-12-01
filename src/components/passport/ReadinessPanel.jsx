@@ -33,8 +33,10 @@ export default function ReadinessPanel({ completion }) {
     return <Banner icon={CheckCircle2} tone="border-primary/20 bg-primary/5" title="Ready Applicant" text="This profile is complete and is in the Ready Applicants pool." />;
   }
   if (completion.isComplete) {
-    return <Banner icon={Clock} tone="border-accent/40 bg-accent/10" title="Awaiting document verification" text="The profile is complete and signed. It joins the Ready Applicants pool once Abiworkers verifies the documents." />;
+    if (completion.awaitingOcr) return <Banner icon={Clock} tone="border-accent/40 bg-accent/10" title="Awaiting document scan confirmation" text="Staff verified the documents. The automated document check has not passed yet." />;
+    return <Banner icon={Clock} tone="border-accent/40 bg-accent/10" title="Awaiting document verification" text="The profile is complete and signed. Both staff verification and the automated document check must pass before it is ready." />;
   }
+  if (completion.percent === 100) return <Banner icon={FileWarning} tone="border-accent/40 bg-accent/10" title="Profile needs corrections" text="All required fields are filled, but one or more fields do not pass validation." />;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <MissingList icon={FileWarning} title="Missing documents" items={completion.missingDocuments} />

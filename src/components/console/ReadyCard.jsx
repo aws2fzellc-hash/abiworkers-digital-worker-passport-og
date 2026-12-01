@@ -4,6 +4,7 @@ import PrivateImage from '@/components/passport/PrivateImage';
 import { SKILLS, ageFrom, formatDate } from '@/lib/passportSchema';
 
 export default function ReadyCard({ worker, office }) {
+  const ready = worker.readiness_status === 'READY' && office?.documents_verified === true;
   const age = ageFrom(worker.date_of_birth);
   const topSkills = SKILLS.filter((s) => worker.skills?.[s] >= 2);
   const availability = office?.availability_status === 'Available From Date' && office.available_from
@@ -24,8 +25,8 @@ export default function ReadyCard({ worker, office }) {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <p className="font-heading text-xl">{worker.full_name || 'Unnamed applicant'}</p>
           <span className="rounded-full border border-accent px-2.5 py-1 text-[11px]">Score {worker.marketability_score ?? 0}</span>
-          <span className={`rounded-full px-2.5 py-1 text-[11px] ${worker.is_ready ? 'bg-primary text-primary-foreground' : 'bg-accent/20 text-accent-foreground'}`}>
-            {worker.is_ready ? 'Ready' : 'Awaiting verification'}
+          <span className={`rounded-full px-2.5 py-1 text-[11px] ${ready ? 'bg-primary text-primary-foreground' : 'bg-accent/20 text-accent-foreground'}`}>
+            {ready ? 'Ready' : 'Awaiting verification'}
           </span>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{[worker.worker_uid, worker.nationality, age !== '' && `${age} yrs`, worker.location_type].filter(Boolean).join(' · ')}</p>

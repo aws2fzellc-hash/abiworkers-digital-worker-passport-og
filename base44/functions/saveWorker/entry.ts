@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { evaluateReadiness } from './readiness.ts';
 
 // The only writer of worker records. It checks who is saving, applies the change,
 // recalculates completion, the Ready flag and the marketability score, and records history.
@@ -24,13 +25,7 @@ const ADMIN_ONLY = ['approved', 'sharing_authorized'];
 const SOURCES = ['Facebook', 'TikTok', 'Agency', 'Direct', 'Referral'];
 const SALARY_KEYS = ['basic_salary', 'accommodation', 'transportation', 'phone_allowance', 'ticket_allowance', 'other_allowance'];
 
-// Keep in sync with the required fields in src/lib/passportSchema.js
-const REQUIRED = ['applicant_source', 'location_type', 'full_name', 'nationality', 'date_of_birth', 'marital_status', 'home_address', 'english_level',
-  'education_level', 'mobile_number', 'health_status', 'passport_file', 'passport_number', 'passport_expiry_date', 'profile_picture', 'full_body_picture',
-  'emergency_name', 'emergency_mobile', 'preferred_positions', 'intro_video_file'];
 const SOURCE_ATTRIBUTION = 'apply.abiworkers.ae';
-const hasIntroductionVideo = (p) => [p.intro_video_file, p.intro_video_link].some((value) => typeof value === 'string' && Boolean(value.trim()));
-
 const ENGLISH = { Basic: 4, Intermediate: 8, Fluent: 12 };
 const ARABIC = { Basic: 3, Intermediate: 6, Fluent: 8 };
 const EDUCATION = { 'High School Undergraduate': 3, 'High School Graduate': 5, Vocational: 6, 'College Undergraduate': 7, 'College Level': 8, 'College Graduate': 10 };
@@ -97,10 +92,13 @@ export default async function(req) {
       // Saved once, when the application is created: the site address used and where the applicant came from.
       const via = typeof body.applied_via === 'string' && /^[a-z0-9.-]{1,100}$/i.test(body.applied_via) ? body.applied_via.toLowerCase() : '';
       const source = SOURCES.includes(body.source) ? body.source : 'Direct';
+      const fullName = user.full_name || '';
+      const initial = evaluateReadiness({ full_name: fullName }, false);
       const passport = await db.WorkerPassport.create({
-        ...(await newIds(db)), applied_via: via, source, owner_user_id: user.id, full_name: user.full_name || '', name_search: (user.full_name || '').toLowerCase(),
-        email: user.email, source_attribution: SOURCE_ATTRIBUTION, ocr_passed: false, completion_percent: 0, is_ready: false, marketability_score: 0,
+        ...(await newIds(db)), applied_via: via, source, owner_user_id: user.id, full_name: fullName, name_search: fullName.toLowerCase(),
+        email: user.email, source_attribution: SOURCE_ATTRIBUTION, ocr_passed: false, completion_percent: initial.percent, readiness_status: initial.status, is_ready: false, marketability_score: 0,
       });
+      await db.WorkerOffice.create({ worker_id: passport.id, applicant_user_id: user.id, status: 'Available', documents_verified: false });
       return Response.json({ passport });
     }
 
@@ -121,6 +119,12 @@ export default async function(req) {
     const clean = {};
     for (const k of allowed) {
       if (k in patch && JSON.stringify(norm(before[k])) !== JSON.stringify(norm(patch[k]))) clean[k] = patch[k];
+    }
+    const verificationChanged = action === 'office' && 'documents_verified' in clean;
+    if (verificationChanged) {
+      if (typeof clean.documents_verified !== 'boolean') return Response.json({ error: 'Documents verified must be Yes or No.' }, { status: 400 });
+      if (typeof patch.remarks !== 'string' || !patch.remarks.trim()) return Response.json({ error: 'Remarks: enter a reason for changing document verification.' }, { status: 400 });
+      if (patch.remarks.trim() !== before.remarks) clean.remarks = patch.remarks.trim();
     }
     const changes = Object.keys(clean).map((k) => ({ field: k, from: show(k, before[k]), to: show(k, clean[k]) }));
 
@@ -145,38 +149,37 @@ export default async function(req) {
 
     const p = action === 'profile' ? { ...passport, ...clean } : passport;
     const signing = action === 'profile' && patch.consent_accepted === true && !passport.consent_accepted;
+    if (signing && !owner) return Response.json({ error: 'Only the applicant can sign the declaration' }, { status: 403 });
+    const o = { documents_verified: false, ...office, ...(action === 'office' ? clean : {}) };
+    const { percent, status, missing, errors } = evaluateReadiness(signing ? { ...p, consent_accepted: true } : p, o.documents_verified);
+    if (action === 'profile') {
+      const fieldErrors = signing
+        ? { ...Object.fromEntries(missing.map((key) => [key, 'This field is required.'])), ...errors }
+        : Object.fromEntries(Object.entries(errors).filter(([key]) => key in patch));
+      if (Object.keys(fieldErrors).length) return Response.json({ error: 'Correct the indicated fields before saving.', field_errors: fieldErrors }, { status: 400 });
+    }
     if (signing) {
-      if (!owner) return Response.json({ error: 'Only the applicant can sign the declaration' }, { status: 403 });
-      if (!p.full_name) return Response.json({ error: 'Full name is required before signing' }, { status: 400 });
-      if (!hasIntroductionVideo(p)) return Response.json({ error: 'An introduction video upload or link is required before submission' }, { status: 400 });
       Object.assign(clean, { consent_accepted: true, consent_name: p.full_name, consent_timestamp: new Date().toISOString() });
       Object.assign(p, clean);
       changes.push({ field: 'consent_accepted', from: 'No', to: 'Yes' });
     }
-
-    const o = action === 'office' ? { ...(office || {}), ...clean } : (office || {});
     const officeFields = action === 'office' ? { ...clean, total_salary: SALARY_KEYS.reduce((s, k) => s + (Number(o[k]) || 0), 0) } : null;
-    if (officeFields && clean.approved === true) Object.assign(officeFields, { approved_by: user.email, approved_date: new Date().toISOString() });
-
-    const missing = REQUIRED.filter((k) => k === 'intro_video_file' ? !hasIntroductionVideo(p) : !filled(p[k])).length + (p.consent_accepted ? 0 : 1);
-    const percent = Math.round(((REQUIRED.length + 1 - missing) / (REQUIRED.length + 1)) * 100);
+    if (officeFields && (verificationChanged || clean.approved === true)) Object.assign(officeFields, { approved_by: user.email, approved_date: new Date().toISOString() });
     const assessment = (await db.SkillAssessment.filter({ worker_id }, { sort: '-created_date', limit: 1 })).items[0];
     const score = marketability(p, o, assessment?.skills || {});
     if (action === 'assess' && score.total !== (passport.marketability_score ?? 0)) {
       changes.push({ field: 'marketability_score', from: String(passport.marketability_score ?? 0), to: String(score.total) });
     }
     const index = {
-      completion_percent: percent, is_ready: percent === 100 && !!o.documents_verified, name_search: (p.full_name || '').toLowerCase(),
+      completion_percent: percent, readiness_status: status, is_ready: status === 'READY', name_search: (p.full_name || '').toLowerCase(),
       marketability_score: score.total, marketability_breakdown: score.breakdown,
       ...(o.availability_status ? { availability_status: o.availability_status } : {}),
     };
 
     await db.WorkerPassport.update(worker_id, { ...(action === 'profile' ? clean : {}), ...issued, ...index });
     if (employeeNumber) await db.WorkerEmployment.create({ worker_id, employee_number: employeeNumber });
-    if (officeFields) {
-      if (office) await db.WorkerOffice.update(office.id, officeFields);
-      else await db.WorkerOffice.create({ status: 'Available', ...officeFields, worker_id, applicant_user_id: passport.owner_user_id });
-    }
+    if (office && officeFields) await db.WorkerOffice.update(office.id, officeFields);
+    if (!office && action !== 'assess') await db.WorkerOffice.create({ status: 'Available', documents_verified: false, ...officeFields, worker_id, applicant_user_id: passport.owner_user_id });
     if (changes.length) {
       await db.ChangeLog.create({
         worker_id, worker_name: p.full_name || '', area: action === 'profile' ? 'Profile' : 'Office record', changes,

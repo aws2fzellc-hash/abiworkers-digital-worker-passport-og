@@ -11,6 +11,7 @@ import VideoStep from '@/components/form/VideoStep';
 import PassportReadCard from '@/components/form/PassportReadCard';
 import CompletionChecklist from '@/components/form/CompletionChecklist';
 import Declaration from '@/components/form/Declaration';
+import PassportValidation from '@/components/form/PassportValidation';
 import useMe from '@/hooks/useMe';
 import { useMyPassport, usePassport } from '@/hooks/usePassport';
 import { saveWorker } from '@/lib/workerApi';
@@ -37,6 +38,7 @@ export default function PassportEdit() {
   const [saving, setSaving] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [filled, setFilled] = useState(null);
   const [open, setOpen] = useState(undefined);
   const dirty = useRef({});
@@ -74,14 +76,23 @@ export default function PassportEdit() {
     try {
       const saved = await saveWorker({ action: 'profile', worker_id: data.id, patch });
       if (!saved || saved.error) throw new Error((saved && saved.error) || 'Save failed');
+      setFieldErrors({});
       const fromServer = {};
       for (const k of SERVER_FIELDS) if (saved.passport && k in saved.passport) fromServer[k] = saved.passport[k];
       setData((d) => ({ ...d, ...fromServer }));
       ['passport', 'myPassport', 'workers', 'workerCounts', 'history', 'readyPool', 'office', 'readyPool'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
       return saved.passport;
     } catch (e) {
-      dirty.current = { ...patch, ...dirty.current };
-      setError(e.message || 'We could not save your changes. Please try again.');
+      const { consent_accepted, ...draft } = patch;
+      dirty.current = { ...draft, ...dirty.current };
+      const failure = e.response?.data;
+      const errors = failure?.field_errors || {};
+      setFieldErrors(errors);
+      setError(failure?.error || e.message || 'We could not save your changes. Please try again.');
+      if (consent_accepted) {
+        const first = SECTIONS.find((section) => section.fields.some(({ key }) => errors[key]));
+        if (first) go(first.id);
+      }
       return null;
     } finally {
       setSaving(false);
@@ -178,6 +189,7 @@ export default function PassportEdit() {
             <SectionCard key={s.id} id={s.id} title={t(s.title)} blurb={t(s.blurb)} number={String(i + 1).padStart(2, '0')} done={sectionDone(s, data)}
               open={isOpen} onToggle={() => (isOpen ? setOpen(null) : go(s.id))}>
               {notice}
+              <PassportValidation fields={s.fields} errors={fieldErrors} />
               {tiles.length > 0 && <UploadTiles tiles={tiles} data={data} onChange={change} onExtracted={mergeExtracted} />}
               {s.id === 'media' && <VideoStep data={data} onChange={change} />}
               {s.id === 'declaration'
@@ -196,7 +208,7 @@ export default function PassportEdit() {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur lg:sticky lg:bottom-4 lg:mt-6 lg:rounded-2xl lg:border lg:px-5">
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <div className="min-w-0 flex-1 text-xs leading-snug">
-            {error ? <span className="text-destructive">{t(error)}</span>
+            {error ? <span className="text-destructive" role="alert">{Object.keys(fieldErrors).length ? `${Object.keys(fieldErrors).map((key) => t(fieldLabelFor(key))).join(', ')}: ` : ''}{t(error)}</span>
               : saving ? <span className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('Saving…')}</span>
                 : pending ? <span className="text-muted-foreground">{t('Not saved yet')}</span>
                   : <span className="flex items-center gap-2 font-medium text-primary"><CheckCircle2 className="h-3.5 w-3.5" /> {t('All changes saved')}</span>}

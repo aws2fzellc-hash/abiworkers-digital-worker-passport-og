@@ -84,7 +84,7 @@ export default function Documents() {
         {type === 'ready' && (
           <section className="border-t border-neutral-200 py-6 text-[13px]">
             <h2 className="mb-4 font-heading text-lg">Readiness</h2>
-            <p>Profile completion: <strong>{c.percent}%</strong> · {c.isReady ? 'In Ready Applicants pool' : c.isComplete ? 'Awaiting document verification' : 'Not yet ready'}</p>
+            <p>Profile completion: <strong>{c.percent}%</strong> · {c.isReady ? 'In Ready Applicants pool' : c.isComplete ? (c.awaitingOcr ? 'Awaiting document scan confirmation' : 'Awaiting document verification') : 'Not yet ready'}</p>
             <p className="mt-2">Missing documents: {c.missingDocuments.join(', ') || 'None'}</p>
             <p className="mt-2">Missing requirements: {c.missingRequirements.join(', ') || 'None'}</p>
           </section>

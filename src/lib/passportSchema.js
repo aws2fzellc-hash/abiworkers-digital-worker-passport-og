@@ -200,7 +200,9 @@ export const filled = (v) => {
   return v !== undefined && v !== null && v !== '';
 };
 export const hasIntroductionVideo = (p) => [p.intro_video_file, p.intro_video_link].some((value) => typeof value === 'string' && Boolean(value.trim()));
-const fieldFilled = (field, p) => field.key === 'intro_video_file' ? hasIntroductionVideo(p) : filled(p[field.key]);
+const hasText = (value) => typeof value === 'string' && Boolean(value.trim());
+const fieldFilled = (field, p) => field.key === 'intro_video_file' ? hasIntroductionVideo(p)
+  : field.key === 'preferred_positions' ? Array.isArray(p[field.key]) && p[field.key].some(hasText) : hasText(p[field.key]);
 export const fieldVisible = (field, p) => !field.showIf || field.showIf(p);
 const isDoc = (field) => field.type === 'file' || field.type === 'image' || field.type === 'video';
 
@@ -213,7 +215,7 @@ export function sectionVisible(section, p, revealed) {
   return section.fields.some((x) => filled(p[x.key]));
 }
 
-// Ready = profile 100% complete and signed, and documents verified by staff.
+// Local progress uses the required fields; pool eligibility comes from the saved readiness status.
 export function computeCompletion(p, office) {
   const sections = SECTIONS.filter((s) => sectionVisible(s, p));
   const required = sections.flatMap((s) => s.fields).filter((x) => x.required && fieldVisible(x, p));
@@ -224,8 +226,8 @@ export function computeCompletion(p, office) {
   const total = required.length + 1;
   const done = total - missingDocuments.length - missingRequirements.length;
   const percent = Math.round((done / total) * 100);
-  const isComplete = percent === 100;
-  return { percent, missingDocuments, missingRequirements, isComplete, isReady: isComplete && !!office?.documents_verified };
+  const isComplete = percent === 100 && p.readiness_status !== 'INCOMPLETE';
+  return { percent, missingDocuments, missingRequirements, isComplete, isReady: isComplete && p.readiness_status === 'READY' && office?.documents_verified === true && p.ocr_passed === true, awaitingOcr: office?.documents_verified === true && p.ocr_passed !== true };
 }
 
 // A section still missing something the applicant must fill.
