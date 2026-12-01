@@ -22,6 +22,24 @@
       "type": "string",
       "description": "Site address the applicant applied through, saved by the server when the application is created"
     },
+    "source_attribution": {
+      "type": "string",
+      "default": "apply.abiworkers.ae"
+    },
+    "readiness_status": {
+      "type": "string",
+      "enum": [
+        "PENDING",
+        "INCOMPLETE",
+        "REJECTED",
+        "VERIFIED",
+        "READY"
+      ]
+    },
+    "ocr_passed": {
+      "type": "boolean",
+      "default": false
+    },
     "source": {
       "type": "string",
       "enum": [

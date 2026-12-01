@@ -3,7 +3,7 @@ import { format } from 'date-fns';
 import { PenLine } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { CONSENTS } from '@/lib/passportSchema';
+import { CONSENTS, hasIntroductionVideo } from '@/lib/passportSchema';
 import { useLanguage } from '@/lib/i18n';
 
 export default function Declaration({ data, readOnly, saving, onSubmit }) {
@@ -32,7 +32,8 @@ export default function Declaration({ data, readOnly, saving, onSubmit }) {
       ) : (
         <div>
           {!data.full_name && <p className="mb-3 text-sm text-destructive">{t('Add your full name in Personal information before signing.')}</p>}
-          <Button disabled={!all || saving || !data.full_name} onClick={onSubmit} className="h-12 w-full rounded-full sm:w-auto sm:px-8">
+          {!hasIntroductionVideo(data) && <p className="mb-3 text-sm text-destructive">{t('Introduction video')} *</p>}
+          <Button disabled={!all || saving || !data.full_name || !hasIntroductionVideo(data)} onClick={onSubmit} className="h-12 w-full rounded-full sm:w-auto sm:px-8">
             <PenLine className="mr-2 h-4 w-4" /> {t('Sign and submit as {x}', { x: data.full_name || '…' })}
           </Button>
         </div>

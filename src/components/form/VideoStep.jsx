@@ -11,7 +11,7 @@ export default function VideoStep({ data, onChange }) {
 
   return (
     <div className="mt-4 rounded-2xl border border-border bg-background p-4">
-      <p className="text-[11px] font-medium uppercase tracking-[0.15em] text-muted-foreground">{t('Introduction video')} <span className="normal-case tracking-normal">{t('(optional)')}</span></p>
+      <p className="text-[11px] font-medium uppercase tracking-[0.15em] text-muted-foreground">{t('Introduction video')} <span className="text-destructive">*</span></p>
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t('Say your name, the work you can do and your years of experience. Upload a short video or paste a link.')}</p>
       <div className="mt-3 flex gap-1 rounded-full bg-muted p-1">
         <button type="button" onClick={() => setMode('upload')} className={tab(mode === 'upload')}><Video className="mr-1.5 inline h-3.5 w-3.5" /> {t('Upload video')}</button>

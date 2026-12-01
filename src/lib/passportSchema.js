@@ -144,7 +144,7 @@ export const SECTIONS = [
   { id: 'media', title: 'Photos and videos', blurb: 'Employers look at these first. Use good light and a plain background.', fields: [
     f('profile_picture', 'Profile picture', 'image', { required: true, tile: { image: true, hint: 'A clear photo of your face' } }),
     f('full_body_picture', 'Full body picture', 'image', { required: true, tile: { image: true, hint: 'Standing, full length' } }),
-    f('intro_video_file', 'Introduction video', 'video', { custom: true }),
+    f('intro_video_file', 'Introduction video', 'video', { ...req, custom: true }),
     f('intro_video_link', 'Introduction video link', 'text', { custom: true }),
   ] },
   { id: 'declaration', title: 'Declaration and digital consent', blurb: 'Read carefully. Signing acts as your electronic signature.', fields: [] },
@@ -199,6 +199,8 @@ export const filled = (v) => {
   if (v && typeof v === 'object') return Object.keys(v).length > 0;
   return v !== undefined && v !== null && v !== '';
 };
+export const hasIntroductionVideo = (p) => [p.intro_video_file, p.intro_video_link].some((value) => typeof value === 'string' && Boolean(value.trim()));
+const fieldFilled = (field, p) => field.key === 'intro_video_file' ? hasIntroductionVideo(p) : filled(p[field.key]);
 export const fieldVisible = (field, p) => !field.showIf || field.showIf(p);
 const isDoc = (field) => field.type === 'file' || field.type === 'image' || field.type === 'video';
 
@@ -215,7 +217,7 @@ export function sectionVisible(section, p, revealed) {
 export function computeCompletion(p, office) {
   const sections = SECTIONS.filter((s) => sectionVisible(s, p));
   const required = sections.flatMap((s) => s.fields).filter((x) => x.required && fieldVisible(x, p));
-  const missing = required.filter((x) => !filled(p[x.key]));
+  const missing = required.filter((x) => !fieldFilled(x, p));
   const missingDocuments = missing.filter(isDoc).map((x) => x.label);
   const missingRequirements = missing.filter((x) => !isDoc(x)).map((x) => x.label);
   if (!p.consent_accepted) missingRequirements.push('Declaration & digital consent');
@@ -227,12 +229,12 @@ export function computeCompletion(p, office) {
 }
 
 // A section still missing something the applicant must fill.
-export const sectionBlocked = (section, p) => section.fields.some((x) => x.required && fieldVisible(x, p) && !filled(p[x.key]));
+export const sectionBlocked = (section, p) => section.fields.some((x) => x.required && fieldVisible(x, p) && !fieldFilled(x, p));
 
 export function sectionDone(section, p) {
   if (section.id === 'declaration') return !!p.consent_accepted;
   const required = section.fields.filter((x) => x.required && fieldVisible(x, p));
-  if (required.length) return required.every((x) => filled(p[x.key]));
+  if (required.length) return required.every((x) => fieldFilled(x, p));
   return section.fields.some((x) => filled(p[x.key]));
 }
 

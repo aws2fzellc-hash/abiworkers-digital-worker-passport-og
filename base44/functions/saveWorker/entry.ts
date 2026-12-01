@@ -27,7 +27,9 @@ const SALARY_KEYS = ['basic_salary', 'accommodation', 'transportation', 'phone_a
 // Keep in sync with the required fields in src/lib/passportSchema.js
 const REQUIRED = ['applicant_source', 'location_type', 'full_name', 'nationality', 'date_of_birth', 'marital_status', 'home_address', 'english_level',
   'education_level', 'mobile_number', 'health_status', 'passport_file', 'passport_number', 'passport_expiry_date', 'profile_picture', 'full_body_picture',
-  'emergency_name', 'emergency_mobile', 'preferred_positions'];
+  'emergency_name', 'emergency_mobile', 'preferred_positions', 'intro_video_file'];
+const SOURCE_ATTRIBUTION = 'apply.abiworkers.ae';
+const hasIntroductionVideo = (p) => [p.intro_video_file, p.intro_video_link].some((value) => typeof value === 'string' && Boolean(value.trim()));
 
 const ENGLISH = { Basic: 4, Intermediate: 8, Fluent: 12 };
 const ARABIC = { Basic: 3, Intermediate: 6, Fluent: 8 };
@@ -97,7 +99,7 @@ export default async function(req) {
       const source = SOURCES.includes(body.source) ? body.source : 'Direct';
       const passport = await db.WorkerPassport.create({
         ...(await newIds(db)), applied_via: via, source, owner_user_id: user.id, full_name: user.full_name || '', name_search: (user.full_name || '').toLowerCase(),
-        email: user.email, completion_percent: 0, is_ready: false, marketability_score: 0,
+        email: user.email, source_attribution: SOURCE_ATTRIBUTION, ocr_passed: false, completion_percent: 0, is_ready: false, marketability_score: 0,
       });
       return Response.json({ passport });
     }
@@ -146,6 +148,7 @@ export default async function(req) {
     if (signing) {
       if (!owner) return Response.json({ error: 'Only the applicant can sign the declaration' }, { status: 403 });
       if (!p.full_name) return Response.json({ error: 'Full name is required before signing' }, { status: 400 });
+      if (!hasIntroductionVideo(p)) return Response.json({ error: 'An introduction video upload or link is required before submission' }, { status: 400 });
       Object.assign(clean, { consent_accepted: true, consent_name: p.full_name, consent_timestamp: new Date().toISOString() });
       Object.assign(p, clean);
       changes.push({ field: 'consent_accepted', from: 'No', to: 'Yes' });
@@ -155,7 +158,7 @@ export default async function(req) {
     const officeFields = action === 'office' ? { ...clean, total_salary: SALARY_KEYS.reduce((s, k) => s + (Number(o[k]) || 0), 0) } : null;
     if (officeFields && clean.approved === true) Object.assign(officeFields, { approved_by: user.email, approved_date: new Date().toISOString() });
 
-    const missing = REQUIRED.filter((k) => !filled(p[k])).length + (p.consent_accepted ? 0 : 1);
+    const missing = REQUIRED.filter((k) => k === 'intro_video_file' ? !hasIntroductionVideo(p) : !filled(p[k])).length + (p.consent_accepted ? 0 : 1);
     const percent = Math.round(((REQUIRED.length + 1 - missing) / (REQUIRED.length + 1)) * 100);
     const assessment = (await db.SkillAssessment.filter({ worker_id }, { sort: '-created_date', limit: 1 })).items[0];
     const score = marketability(p, o, assessment?.skills || {});
