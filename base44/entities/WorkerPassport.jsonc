@@ -2,6 +2,10 @@
   "name": "WorkerPassport",
   "type": "object",
   "properties": {
+    "identity_id": {
+      "type": "string",
+      "description": "Immutable system identifier. AWK_ prefix. Set once by the server, never changed, never reused."
+    },
     "owner_user_id": {
       "type": "string",
       "description": "User id of the applicant this passport belongs to, set by the server"
