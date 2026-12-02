@@ -22,6 +22,7 @@ const OFFICE_KEYS = ['status', 'remarks', 'info_request', 'documents_verified', 
   'visa_expiry_date', 'center_arrival_date', 'uae_entry_date',
   'deployment_owner', 'travel_date', 'flight_details', 'deployment_date', 'arrival_confirmed', 'deployment_notes'];
 const ADMIN_ONLY = ['approved', 'sharing_authorized'];
+const PROTECTED_PATCH_KEYS = ['identity_id', 'worker_uid', 'owner_user_id', 'application_number', 'hr_code'];
 const SOURCES = ['Facebook', 'TikTok', 'Agency', 'Direct', 'Referral'];
 const SALARY_KEYS = ['basic_salary', 'accommodation', 'transportation', 'phone_allowance', 'ticket_allowance', 'other_allowance'];
 
@@ -72,6 +73,66 @@ async function newIds(db) {
   return { application_number, worker_uid, application_date: date };
 }
 
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const ULID_RANDOM_MAX = (1n << 80n) - 1n;
+let lastIdentityTime = -1;
+let lastIdentityRandom = 0n;
+
+function newIdentityId() {
+  const now = Date.now();
+  if (now > lastIdentityTime || lastIdentityRandom === ULID_RANDOM_MAX) {
+    lastIdentityTime = Math.max(now, lastIdentityTime + 1);
+    lastIdentityRandom = 0n;
+    for (const byte of crypto.getRandomValues(new Uint8Array(10))) {
+      lastIdentityRandom = (lastIdentityRandom << 8n) | BigInt(byte);
+    }
+  } else {
+    lastIdentityRandom += 1n;
+  }
+  let value = (BigInt(lastIdentityTime) << 80n) | lastIdentityRandom;
+  let ulid = '';
+  for (let i = 0; i < 26; i++) {
+    ulid = CROCKFORD[Number(value & 31n)] + ulid;
+    value >>= 5n;
+  }
+  return `AWK_${ulid}`;
+}
+
+async function unusedIdentityId(db) {
+  // Collision check, not a cross-runtime atomic uniqueness constraint.
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const identity_id = newIdentityId();
+    const { items } = await db.WorkerPassport.filter({ identity_id }, { limit: 1 });
+    if (items.length) continue;
+    const aliases = await db.IdentityAlias.filter({ alias_id: identity_id }, { limit: 1 });
+    if (!aliases.items.length) return identity_id;
+  }
+  throw new Error('Could not allocate an unused identity ID');
+}
+
+const EMPTY_IDENTITY = { $or: [{ identity_id: { $exists: false } }, { identity_id: null }, { identity_id: '' }] };
+
+async function backfillIdentityIds(db) {
+  let cursor;
+  let updated = 0;
+  do {
+    const page = await db.WorkerPassport.filter(EMPTY_IDENTITY, { sort: 'created_date', limit: 50, ...(cursor ? { cursor } : {}) });
+    for (let offset = 0; offset < page.items.length; offset += 5) {
+      const results = await Promise.allSettled(page.items.slice(offset, offset + 5).map(async ({ id }) => {
+        const identity_id = await unusedIdentityId(db);
+        // Recheck at write time so another backfill cannot overwrite a newly assigned ID.
+        return db.WorkerPassport.updateMany({ id, ...EMPTY_IDENTITY }, { $set: { identity_id } });
+      }));
+      for (const result of results) {
+        if (result.status === 'rejected') throw result.reason;
+        updated += result.value.updated;
+      }
+    }
+    cursor = page.has_more ? page.next_cursor : null;
+  } while (cursor);
+  return updated;
+}
+
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -84,6 +145,12 @@ export default async function(req) {
     const db = base44.asServiceRole.entities;
     const staff = user.role === 'admin';
     const fullAdmin = staff && user.staff_type === 'admin';
+    for (const key of PROTECTED_PATCH_KEYS) delete patch[key];
+
+    if (action === 'backfill_identity_ids') {
+      if (!fullAdmin) return Response.json({ error: 'Forbidden' }, { status: 403 });
+      return Response.json({ updated: await backfillIdentityIds(db) });
+    }
 
     if (action === 'ensure') {
       if (staff) return Response.json({ error: 'Staff accounts do not have a worker passport' }, { status: 403 });
@@ -94,8 +161,10 @@ export default async function(req) {
       const source = SOURCES.includes(body.source) ? body.source : 'Direct';
       const fullName = user.full_name || '';
       const initial = evaluateReadiness({ full_name: fullName }, false);
+      const ids = await newIds(db);
+      const identity_id = await unusedIdentityId(db);
       const passport = await db.WorkerPassport.create({
-        ...(await newIds(db)), applied_via: via, source, owner_user_id: user.id, full_name: fullName, name_search: fullName.toLowerCase(),
+        ...ids, identity_id, applied_via: via, source, owner_user_id: user.id, full_name: fullName, name_search: fullName.toLowerCase(),
         email: user.email, source_attribution: SOURCE_ATTRIBUTION, ocr_passed: false, completion_percent: initial.percent, readiness_status: initial.status, is_ready: false, marketability_score: 0,
       });
       await db.WorkerOffice.create({ worker_id: passport.id, applicant_user_id: user.id, status: 'Available', documents_verified: false });
@@ -176,12 +245,14 @@ export default async function(req) {
       ...(o.availability_status ? { availability_status: o.availability_status } : {}),
     };
 
+    const identityCopy = passport.identity_id ? { identity_id: passport.identity_id } : {};
     await db.WorkerPassport.update(worker_id, { ...(action === 'profile' ? clean : {}), ...issued, ...index });
-    if (employeeNumber) await db.WorkerEmployment.create({ worker_id, employee_number: employeeNumber });
+    if (employeeNumber) await db.WorkerEmployment.create({ worker_id, employee_number: employeeNumber, ...identityCopy });
     if (office && officeFields) await db.WorkerOffice.update(office.id, officeFields);
     if (!office && action !== 'assess') await db.WorkerOffice.create({ status: 'Available', documents_verified: false, ...officeFields, worker_id, applicant_user_id: passport.owner_user_id });
     if (changes.length) {
       await db.ChangeLog.create({
+        ...identityCopy,
         worker_id, worker_name: p.full_name || '', area: action === 'profile' ? 'Profile' : 'Office record', changes,
         actor_name: user.full_name || user.email, actor_email: user.email, actor_role: staff ? (fullAdmin ? 'Admin' : 'Recruiter') : 'Applicant',
       });
