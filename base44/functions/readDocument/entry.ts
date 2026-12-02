@@ -1,7 +1,18 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
-// Reads an uploaded identity or insurance document and returns only the application
-// fields printed on it. The file stays private: it is read through a short-lived signed URL.
+// Reads a document attached to a passport the caller may access.
+const FILE_FIELDS = [
+  'passport_file', 'emirates_id_file', 'labour_card_file', 'labour_documents_file',
+  'insurance_card_file', 'cv_file', 'home_medical_file', 'inbound_medical_file',
+  'uae_medical_file', 'visa_file', 'profile_picture', 'full_body_picture', 'intro_video_file',
+];
+
+function allowedFiles(passport) {
+  if (!passport) return [];
+  const documents = Array.isArray(passport.documents) ? passport.documents : [];
+  return [...FILE_FIELDS.map((key) => passport[key]), ...documents.map((doc) => doc?.file)]
+    .filter((uri) => typeof uri === 'string' && uri.length > 0);
+}
 
 const SPECS = {
   passport: {
@@ -115,12 +126,25 @@ export default async function(req) {
     const body = await req.json().catch(() => ({}));
     const { file_uri, kind } = body;
     if (!file_uri || typeof file_uri !== 'string' || file_uri.length > 500) return Response.json({ error: 'file_uri is required' }, { status: 400 });
-    const spec = SPECS[kind];
+    const spec = typeof kind === 'string' && Object.hasOwn(SPECS, kind) ? SPECS[kind] : null;
+
+    const passports = base44.asServiceRole.entities.WorkerPassport;
+    const staff = user.role === 'admin';
+    const query = staff
+      ? { $or: [...FILE_FIELDS.map((key) => ({ [key]: file_uri })), { 'documents.file': file_uri }] }
+      : { owner_user_id: user.id };
+    const { items: [passport] } = await passports.filter(query, { limit: 1 });
+    if ((!staff && passport?.owner_user_id !== user.id) || !allowedFiles(passport).includes(file_uri)) {
+      return Response.json({ error: 'forbidden' }, { status: 403 });
+    }
     if (!spec) return Response.json({ error: 'Unknown document kind' }, { status: 400 });
 
     const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({ file_uri, expires_in: 300 });
 
-    const properties = {};
+    const properties = {
+      raw_text: { type: 'string', description: 'Verbatim readable text, including printed MRZ lines and their line breaks if present. Do not reconstruct unreadable characters.' },
+      confidence: { type: 'number', description: 'An available OCR confidence score from 0 to 1. Omit if unavailable; do not invent one.' },
+    };
     for (const [key, description] of Object.entries(spec.fields)) properties[key] = { type: 'string', description };
     for (const [key, shape] of Object.entries(spec.lists || {})) {
       const item = {};
@@ -133,7 +157,7 @@ export default async function(req) {
         `Read this photo or scan of a ${spec.label} belonging to a job applicant.`,
         'Return only what is actually printed and readable on the document.',
         'Never guess and never invent a value. Leave out anything you cannot read clearly.',
-        'Return every date as YYYY-MM-DD.',
+        'Return dates in the structured fields as YYYY-MM-DD. Preserve dates and line breaks as printed in raw_text.',
       ].join(' '),
       file_urls: [signed_url],
       response_json_schema: { type: 'object', properties },
@@ -170,7 +194,9 @@ export default async function(req) {
       }).filter((r) => Object.keys(r).length);
       if (rows.length) fields[key] = rows;
     }
-    return Response.json({ fields });
+    const raw_text = typeof raw.raw_text === 'string' ? raw.raw_text.slice(0, 24000) : '';
+    const confidence = Number.isFinite(raw.confidence) && raw.confidence >= 0 && raw.confidence <= 1 ? raw.confidence : null;
+    return Response.json({ fields, raw_text, confidence });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
