@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { evaluateReadiness } from './readiness.ts';
+import { passportFiles, patchFiles, uploadedByOneOf } from '../../shared/fileOwnership.ts';
 
 // The only writer of worker records. It checks who is saving, applies the change,
 // recalculates completion, the Ready flag and the marketability score, and records history.
@@ -188,6 +189,17 @@ export default async function(req) {
     const clean = {};
     for (const k of allowed) {
       if (k in patch && JSON.stringify(norm(before[k])) !== JSON.stringify(norm(patch[k]))) clean[k] = patch[k];
+    }
+    if (action === 'profile') {
+      // A new file reference must be one already on this record or an upload by the caller (or, for staff, the applicant).
+      const known = new Set(passportFiles(passport));
+      const uploaders = staff ? [user.id, passport.owner_user_id] : [user.id];
+      const badFiles = Object.entries(patchFiles(clean))
+        .filter(([, uris]) => uris.some((uri) => !known.has(uri) && !uploadedByOneOf(uri, uploaders)))
+        .map(([key]) => key);
+      if (badFiles.length) {
+        return Response.json({ error: 'Upload the file again.', field_errors: Object.fromEntries(badFiles.map((key) => [key, 'Upload the file again.'])) }, { status: 400 });
+      }
     }
     const verificationChanged = action === 'office' && 'documents_verified' in clean;
     if (verificationChanged) {

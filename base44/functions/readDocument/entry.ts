@@ -1,18 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { FILE_FIELDS, passportFiles as allowedFiles, uploadedByOneOf } from '../../shared/fileOwnership.ts';
 
 // Reads a document attached to a passport the caller may access.
-const FILE_FIELDS = [
-  'passport_file', 'emirates_id_file', 'labour_card_file', 'labour_documents_file',
-  'insurance_card_file', 'cv_file', 'home_medical_file', 'inbound_medical_file',
-  'uae_medical_file', 'visa_file', 'profile_picture', 'full_body_picture', 'intro_video_file',
-];
-
-function allowedFiles(passport) {
-  if (!passport) return [];
-  const documents = Array.isArray(passport.documents) ? passport.documents : [];
-  return [...FILE_FIELDS.map((key) => passport[key]), ...documents.map((doc) => doc?.file)]
-    .filter((uri) => typeof uri === 'string' && uri.length > 0);
-}
 
 const SPECS = {
   passport: {
@@ -134,7 +123,8 @@ export default async function(req) {
       ? { $or: [...FILE_FIELDS.map((key) => ({ [key]: file_uri })), { 'documents.file': file_uri }] }
       : { owner_user_id: user.id };
     const { items: [passport] } = await passports.filter(query, { limit: 1 });
-    if ((!staff && passport?.owner_user_id !== user.id) || !allowedFiles(passport).includes(file_uri)) {
+    // Applicants may only read files they uploaded themselves, not addresses they typed into their record.
+    if ((!staff && (passport?.owner_user_id !== user.id || !uploadedByOneOf(file_uri, [user.id]))) || !allowedFiles(passport).includes(file_uri)) {
       return Response.json({ error: 'forbidden' }, { status: 403 });
     }
     if (!spec) return Response.json({ error: 'Unknown document kind' }, { status: 400 });
