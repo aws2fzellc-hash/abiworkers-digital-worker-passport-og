@@ -3,6 +3,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 // Ranks ready workers against one job order. Staff only.
 const LEVELS = ['Basic', 'Intermediate', 'Fluent'];
 const TAKEN = ['Hired', 'Deployed'];
+const CLOSED = ['Rejected', 'Back Out', 'Cancelled', 'Resigned'];
 const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 
 // Staff-verified ratings replace the applicant's own rating for the same skill.
@@ -73,7 +74,10 @@ export default async function(req) {
     const held = ids.length ? (await base44.entities.JobCandidate.filter({ worker_id: { $in: ids }, status: 'Reserved', reserved_until: { $gte: new Date().toISOString().slice(0, 10) }, job_order_id: { $ne: job_order_id } }, { limit: 100 })).items : [];
     const reserved = new Set(held.map((c) => c.worker_id));
 
-    const matches = top.filter((m) => !TAKEN.includes(statusBy[m.w.id]) && !reserved.has(m.w.id)).slice(0, 30).map(({ w, parts, total, skillsVerified }) => ({
+    const matches = top.filter((m) => {
+      const st = statusBy[m.w.id];
+      return !TAKEN.includes(st) && !CLOSED.includes(st) && !reserved.has(m.w.id);
+    }).slice(0, 30).map(({ w, parts, total, skillsVerified }) => ({
       skills_verified: skillsVerified,
       id: w.id, full_name: w.full_name, worker_uid: w.worker_uid, nationality: w.nationality, date_of_birth: w.date_of_birth,
       location_type: w.location_type, profile_picture: w.profile_picture, expected_salary: w.expected_salary,
