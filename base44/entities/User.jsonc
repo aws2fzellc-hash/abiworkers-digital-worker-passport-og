@@ -17,6 +17,22 @@
     "hr_code": {
       "type": "string",
       "description": "Staff code such as HR001, issued by the server the first time the staff member verifies documents"
+    },
+    "agency_id": {
+      "type": "string",
+      "description": "Linked partner agency for demand/supply portal users"
+    },
+    "agency_portal_role": {
+      "type": "string",
+      "enum": [
+        "demand",
+        "supply"
+      ],
+      "enumColors": [
+        "blue",
+        "green"
+      ],
+      "description": "demand = create job orders for their agency; supply = future supplier portal"
     }
   },
   "required": []

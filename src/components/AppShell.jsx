@@ -3,7 +3,7 @@ import { LogOut } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import useMe from '@/hooks/useMe';
 import { Image } from '@/components/ui/image';
-import { isStaff, isFullAdmin } from '@/lib/roles';
+import { isStaff, isFullAdmin, isDemandAgency } from '@/lib/roles';
 import { LanguageProvider, useLanguage } from '@/lib/i18n';
 import LanguagePicker from '@/components/LanguagePicker';
 import LanguageGate from '@/components/LanguageGate';
@@ -13,37 +13,44 @@ const linkClass = ({ isActive }) =>
 
 function Shell({ me }) {
   const { t, picked } = useLanguage();
-  const links = isStaff(me)
-    ? [
-        ['/console', 'Workers'],
-        ['/console/ready', 'Ready Applicants'],
-        ['/console/jobs', 'Job Orders'],
-        ...(isFullAdmin(me)
-          ? [
-              ['/console/reports', 'Reports'],
-              ['/console/agencies', 'Partner Agencies'],
-              ['/console/announcements', 'Announcements'],
-              ['/console/team', 'Team'],
-            ]
-          : []),
-      ]
-    : [['/', t('My Passport')], ['/passport/edit', t('Edit Profile')]];
+  let links;
+  if (isDemandAgency(me) && !isStaff(me)) {
+    links = [['/agency', 'My Job Orders'], ['/agency/jobs/new', 'New Job Order']];
+  } else if (isStaff(me)) {
+    links = [
+      ['/console', 'Workers'],
+      ['/console/ready', 'Ready Applicants'],
+      ['/console/jobs', 'Job Orders'],
+      ...(isFullAdmin(me)
+        ? [
+            ['/console/reports', 'Reports'],
+            ['/console/agencies', 'Partner Agencies'],
+            ['/console/announcements', 'Announcements'],
+            ['/console/team', 'Team'],
+          ]
+        : []),
+    ];
+  } else {
+    links = [['/', t('My Passport')], ['/passport/edit', t('Edit Profile')]];
+  }
 
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 bg-primary text-primary-foreground shadow-sm print:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
-          <Link to="/" className="flex items-center gap-3">
+          <Link to={isDemandAgency(me) && !isStaff(me) ? '/agency' : '/'} className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background">
               <Image src="https://base44.app/api/apps/6af4e2a610f651ed73c47e17/files/mp/public/6af4e2a610f651ed73c47e17/b148e60ca_abiworkers-logo.png" alt="Abiworkers" fittingType="fill" className="h-10 w-10" />
             </span>
             <span>
               <span className="block font-heading text-xl leading-none tracking-tight">Abiworkers</span>
-              <span className="mt-1 block text-[9px] uppercase tracking-[0.3em] text-primary-foreground/75">{t('Digital Worker Passport')}</span>
+              <span className="mt-1 block text-[9px] uppercase tracking-[0.3em] text-primary-foreground/75">
+                {isDemandAgency(me) && !isStaff(me) ? 'Partner portal' : t('Digital Worker Passport')}
+              </span>
             </span>
           </Link>
           <div className="flex shrink-0 items-center gap-3">
-            {me && !isStaff(me) && <LanguagePicker />}
+            {me && !isStaff(me) && !isDemandAgency(me) && <LanguagePicker />}
             <button onClick={() => base44.auth.logout()} className="flex items-center gap-2 text-sm text-primary-foreground/75 transition-colors hover:text-primary-foreground">
               <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">{t('Sign out')}</span>
             </button>
@@ -51,12 +58,12 @@ function Shell({ me }) {
         </div>
         <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-3">
           {links.map(([to, label]) => (
-            <NavLink key={to} to={to} end className={linkClass}>{label}</NavLink>
+            <NavLink key={to} to={to} end={to === '/agency' || to === '/'} className={linkClass}>{label}</NavLink>
           ))}
         </nav>
       </header>
       <main className="mx-auto max-w-6xl px-5 py-8 sm:py-12 print:p-0">
-        {me && !isStaff(me) && !picked ? <LanguageGate /> : <Outlet />}
+        {me && !isStaff(me) && !isDemandAgency(me) && !picked ? <LanguageGate /> : <Outlet />}
       </main>
     </div>
   );
@@ -64,5 +71,5 @@ function Shell({ me }) {
 
 export default function AppShell() {
   const { data: me } = useMe();
-  return <LanguageProvider enabled={!!me && !isStaff(me)}><Shell me={me} /></LanguageProvider>;
+  return <LanguageProvider enabled={!!me && !isStaff(me) && !isDemandAgency(me)}><Shell me={me} /></LanguageProvider>;
 }

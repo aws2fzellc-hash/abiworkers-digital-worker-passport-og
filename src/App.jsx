@@ -17,6 +17,7 @@ import ResetPassword from './pages/ResetPassword';
 import Mfa from './pages/Mfa';
 import Home from './pages/Home';
 import StaffRoute from '@/components/StaffRoute';
+import AgencyRoute from '@/components/AgencyRoute';
 import PassportEdit from './pages/PassportEdit';
 import Documents from './pages/Documents';
 import Console from './pages/Console';
@@ -30,6 +31,9 @@ import JobOrders from './pages/JobOrders';
 import JobOrderEdit from './pages/JobOrderEdit';
 import JobOrderDetail from './pages/JobOrderDetail';
 import OfferLetterPage from './pages/OfferLetterPage';
+import AgencyPortal from './pages/AgencyPortal';
+import AgencyJobEdit from './pages/AgencyJobEdit';
+import AgencyJobDetail from './pages/AgencyJobDetail';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -65,6 +69,12 @@ const AuthenticatedApp = () => {
           <Route path="/" element={<Home />} />
           <Route path="/passport/edit" element={<PassportEdit />} />
           <Route path="/documents/:id" element={<Documents />} />
+          <Route element={<AgencyRoute />}>
+            <Route path="/agency" element={<AgencyPortal />} />
+            <Route path="/agency/jobs/new" element={<AgencyJobEdit />} />
+            <Route path="/agency/jobs/:id" element={<AgencyJobDetail />} />
+            <Route path="/agency/jobs/:id/edit" element={<AgencyJobEdit />} />
+          </Route>
           <Route element={<StaffRoute />}>
             <Route path="/console" element={<Console />} />
             <Route path="/console/worker/:id" element={<WorkerDetail />} />
