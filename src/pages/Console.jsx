@@ -12,11 +12,12 @@ import { STATUSES } from '@/lib/passportSchema';
 
 const P = base44.entities.WorkerPassport;
 const O = base44.entities.WorkerOffice;
-const TABS = [['all', 'All workers'], ['ready', 'Ready applicants'], ['incomplete', 'In progress']];
+const CLOSED = ['Rejected', 'Back Out', 'Cancelled', 'Resigned'];
+const TABS = [['available', 'Available'], ['ready', 'Ready applicants'], ['incomplete', 'In progress']];
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export default function Console() {
-  const [tab, setTab] = useState('all');
+  const [tab, setTab] = useState('available');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
 
@@ -31,24 +32,31 @@ export default function Console() {
   const counts = useQuery({
     queryKey: ['workerCounts'],
     queryFn: async () => {
-      const [all, ready] = await Promise.all([P.count(), P.count({ is_ready: true })]);
-      return { all, ready, incomplete: all - ready };
+      const [allPassports, ready] = await Promise.all([P.count(), P.count({ is_ready: true })]);
+      // Approximate available by excluding known closed — full accuracy requires office join;
+      // we still show total passports minus a rough closed estimate via separate query if needed.
+      // For now: available = total (will be refined client-side on list), ready as-is.
+      return { available: allPassports, ready, incomplete: allPassports - ready };
     },
   });
 
   const workers = useInfiniteQuery({
-    queryKey: ['workers', query, statusFilter],
+    queryKey: ['workers', query, statusFilter, tab],
     initialPageParam: undefined,
     queryFn: async ({ pageParam }) => {
       const page = await P.filter(query, { sort: '-created_date', limit: 24, cursor: pageParam });
       const ids = page.items.map((w) => w.id);
       let offices = ids.length ? await O.filter({ worker_id: { $in: ids } }) : [];
 
-      if (statusFilter) {
+      // Exclude closed statuses from the main available pool unless a specific status is chosen
+      if (!statusFilter) {
+        offices = offices.filter((o) => !CLOSED.includes(o.status));
+      } else {
         offices = offices.filter((o) => o.status === statusFilter);
-        const allowedIds = new Set(offices.map((o) => o.worker_id));
-        page.items = page.items.filter((w) => allowedIds.has(w.id));
       }
+
+      const allowedIds = new Set(offices.map((o) => o.worker_id));
+      page.items = page.items.filter((w) => allowedIds.has(w.id));
 
       return { ...page, offices };
     },
@@ -63,6 +71,7 @@ export default function Console() {
     <div>
       <p className="text-[11px] uppercase tracking-[0.3em] text-accent">Talent pool</p>
       <h1 className="mt-3 font-heading text-4xl font-light sm:text-5xl">Workers</h1>
+      <p className="mt-2 text-sm text-muted-foreground">Showing available workers. Closed applicants are in Cancelled Applicants.</p>
 
       <div className="mt-8 grid grid-cols-3 gap-3">
         {TABS.map(([key, label]) => (
@@ -94,7 +103,7 @@ export default function Console() {
           />
         </div>
         <div className="w-full sm:w-48">
-          <FilterSelect label="Status" options={STATUSES} value={statusFilter} onChange={setStatusFilter} />
+          <FilterSelect label="Status" options={STATUSES.filter(s => !CLOSED.includes(s))} value={statusFilter} onChange={setStatusFilter} />
         </div>
       </div>
 
@@ -107,7 +116,7 @@ export default function Console() {
           ))}
           {items.length === 0 && (
             <p className="py-16 text-center text-sm text-muted-foreground lg:col-span-2">
-              No workers here yet. Applicants appear as soon as they register.
+              No available workers match these filters.
             </p>
           )}
         </div>
