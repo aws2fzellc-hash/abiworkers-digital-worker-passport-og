@@ -38,7 +38,7 @@ function Shell({ me }) {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <header className="sticky top-0 z-30 bg-primary text-primary-foreground shadow-sm print:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
           <Link to={isDemandAgency(me) && !isStaff(me) ? '/agency' : me?.agency_portal_role === 'supply' ? '/agency/supply' : '/'} className="flex items-center gap-3">
@@ -65,9 +65,13 @@ function Shell({ me }) {
           ))}
         </nav>
       </header>
-      <main className="mx-auto max-w-6xl px-5 py-8 sm:py-12 print:p-0">
+      <main className="mx-auto max-w-6xl flex-1 px-5 py-8 sm:py-12 print:p-0">
         {me && !isStaff(me) && !isDemandAgency(me) && me?.agency_portal_role !== 'supply' && !picked ? <LanguageGate /> : <Outlet />}
       </main>
+      <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground print:hidden">
+        <p>Abiworkers is a brand of Abigail Worker Services 2 Fze Llc</p>
+        <p className="mt-1">Email: <a href="mailto:info@abiworkers.ae" className="underline">info@abiworkers.ae</a> · Tel: <a href="tel:+971553300539" className="underline">+971 55 330 0539</a></p>
+      </footer>
     </div>
   );
 }
