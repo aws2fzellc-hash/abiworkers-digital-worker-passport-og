@@ -4,11 +4,13 @@ import { base44 } from '@/api/base44Client';
 import Loader from '@/components/Loader';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
+import ProcessTracker from '@/components/tracker/ProcessTracker';
 
 const CLOSED = ['Rejected', 'Back Out', 'Cancelled', 'Resigned'];
 
 export default function SupplyPortal() {
   const [showClosed, setShowClosed] = useState(false);
+  const [selected, setSelected] = useState(null);
 
   const portal = useQuery({
     queryKey: ['agencyPortal', 'me'],
@@ -48,20 +50,36 @@ export default function SupplyPortal() {
       </p>
 
       <div className="mt-6 flex gap-2">
-        <Button variant={!showClosed ? 'default' : 'outline'} className="rounded-full" onClick={() => setShowClosed(false)}>Active</Button>
-        <Button variant={showClosed ? 'default' : 'outline'} className="rounded-full" onClick={() => setShowClosed(true)}>Closed</Button>
+        <Button variant={!showClosed ? 'default' : 'outline'} className="rounded-full" onClick={() => { setShowClosed(false); setSelected(null); }}>Active</Button>
+        <Button variant={showClosed ? 'default' : 'outline'} className="rounded-full" onClick={() => { setShowClosed(true); setSelected(null); }}>Closed</Button>
       </div>
 
       {workers.isLoading ? <Loader /> : (
         <div className="mt-6 grid gap-3 lg:grid-cols-2">
           {items.map((w) => (
-            <div key={w.id} className="rounded-2xl border border-border bg-card p-5">
+            <button
+              key={w.id}
+              type="button"
+              onClick={() => setSelected(w)}
+              className={`rounded-2xl border p-5 text-left transition-colors ${selected?.id === w.id ? 'border-primary bg-primary/5' : 'border-border bg-card hover:border-primary/40'}`}
+            >
               <p className="font-heading text-lg">{(w.full_name || 'Unnamed').toUpperCase()}</p>
               <p className="text-xs text-muted-foreground">{[w.worker_uid, w.nationality, w.status].filter(Boolean).join(' · ')}</p>
               <p className="mt-2 text-sm">{w.is_ready ? 'Ready' : 'In progress'} · {w.completion_percent || 0}%</p>
-            </div>
+            </button>
           ))}
           {items.length === 0 && <p className="py-16 text-center text-sm text-muted-foreground lg:col-span-2">No workers in this view.</p>}
+        </div>
+      )}
+
+      {selected && (
+        <div className="mt-10">
+          <ProcessTracker
+            tracker={selected.process_tracker || {}}
+            role="supplier"
+            workerId={selected.id}
+            onSaved={() => workers.refetch()}
+          />
         </div>
       )}
     </div>
