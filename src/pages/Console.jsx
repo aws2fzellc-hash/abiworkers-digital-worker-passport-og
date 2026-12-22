@@ -32,11 +32,14 @@ export default function Console() {
   const counts = useQuery({
     queryKey: ['workerCounts'],
     queryFn: async () => {
-      const [allPassports, ready] = await Promise.all([P.count(), P.count({ is_ready: true })]);
-      // Approximate available by excluding known closed — full accuracy requires office join;
-      // we still show total passports minus a rough closed estimate via separate query if needed.
-      // For now: available = total (will be refined client-side on list), ready as-is.
-      return { available: allPassports, ready, incomplete: allPassports - ready };
+      const [allPassports, ready, closedOffices] = await Promise.all([
+        P.count(),
+        P.count({ is_ready: true }),
+        O.filter({ status: { $in: CLOSED } }, { limit: 1000 }),
+      ]);
+      const closedCount = closedOffices.items?.length || closedOffices.length || 0;
+      const available = Math.max(0, allPassports - closedCount);
+      return { available, ready, incomplete: available - ready };
     },
   });
 
@@ -48,7 +51,6 @@ export default function Console() {
       const ids = page.items.map((w) => w.id);
       let offices = ids.length ? await O.filter({ worker_id: { $in: ids } }) : [];
 
-      // Exclude closed statuses from the main available pool unless a specific status is chosen
       if (!statusFilter) {
         offices = offices.filter((o) => !CLOSED.includes(o.status));
       } else {
