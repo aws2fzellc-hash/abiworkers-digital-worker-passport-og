@@ -87,6 +87,7 @@ export default async function (req) {
         is_ready: w.is_ready,
         completion_percent: w.completion_percent,
         status: officeBy[w.id]?.status || 'Available',
+        process_tracker: officeBy[w.id]?.process_tracker || {},
       }));
       return Response.json({ ok: true, items: filtered });
     }
