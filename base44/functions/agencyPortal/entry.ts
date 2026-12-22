@@ -5,16 +5,13 @@ const JOB_KEYS = [
   'nationality', 'location_type', 'living_arrangement', 'english_level',
   'min_experience_months', 'required_skills', 'notes',
 ];
+const CLOSED = ['Rejected', 'Back Out', 'Cancelled', 'Resigned'];
 
 async function loadAgencyContext(base44, user) {
   const agencyId = user.agency_id;
-  if (!agencyId || user.agency_portal_role !== 'demand') {
-    return { error: 'Not a demand agency portal user', status: 403 };
-  }
+  if (!agencyId) return { error: 'Not linked to an agency', status: 403 };
   const agency = await base44.asServiceRole.entities.Agency.get(agencyId).catch(() => null);
   if (!agency) return { error: 'Agency not found', status: 404 };
-  const type = agency.agency_type || 'Demand';
-  if (type === 'Supply') return { error: 'This agency is supply-only and cannot post job orders', status: 403 };
   return { agency };
 }
 
@@ -28,7 +25,6 @@ export default async function (req) {
     const action = body.action || 'list';
     const db = base44.asServiceRole.entities;
 
-    // Admin helper: link a registered user to an agency as demand portal user
     if (action === 'linkUser') {
       if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
       const { user_id, agency_id, agency_portal_role } = body;
@@ -66,6 +62,39 @@ export default async function (req) {
     const ctx = await loadAgencyContext(base44, user);
     if (ctx.error) return Response.json({ error: ctx.error }, { status: ctx.status });
     const { agency } = ctx;
+
+    // Supply: list referred workers
+    if (action === 'listReferred') {
+      const role = (user.agency_portal_role || '').toLowerCase();
+      const type = agency.agency_type || 'Demand';
+      if (role !== 'supply' && type !== 'Supply' && type !== 'Both') {
+        return Response.json({ error: 'Not a supply partner' }, { status: 403 });
+      }
+      const closed = !!body.closed;
+      const passports = await db.WorkerPassport.filter({ agency_name: agency.name }, { sort: '-created_date', limit: 100 });
+      const items = passports.items || passports || [];
+      const ids = items.map((w) => w.id);
+      const offices = ids.length ? (await db.WorkerOffice.filter({ worker_id: { $in: ids } }, { limit: 200 })).items || [] : [];
+      const officeBy = Object.fromEntries(offices.map((o) => [o.worker_id, o]));
+      const filtered = items.filter((w) => {
+        const st = officeBy[w.id]?.status || 'Available';
+        return closed ? CLOSED.includes(st) : !CLOSED.includes(st);
+      }).map((w) => ({
+        id: w.id,
+        full_name: w.full_name,
+        worker_uid: w.worker_uid,
+        nationality: w.nationality,
+        is_ready: w.is_ready,
+        completion_percent: w.completion_percent,
+        status: officeBy[w.id]?.status || 'Available',
+      }));
+      return Response.json({ ok: true, items: filtered });
+    }
+
+    // Demand actions below
+    if ((user.agency_portal_role || '').toLowerCase() !== 'demand' && (agency.agency_type || 'Demand') === 'Supply') {
+      return Response.json({ error: 'Supply-only agency cannot manage job orders' }, { status: 403 });
+    }
 
     if (action === 'list') {
       const status = body.status;
