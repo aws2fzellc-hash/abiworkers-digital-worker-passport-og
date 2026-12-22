@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import Loader from '@/components/Loader';
 import { JOB_STATUS_CLASS } from '@/lib/jobOrders';
 import { formatDate } from '@/lib/passportSchema';
+import LimitedTracker from '@/components/tracker/LimitedTracker';
 
 export default function AgencyJobDetail() {
   const { id } = useParams();
@@ -66,9 +67,10 @@ export default function AgencyJobDetail() {
         </dl>
       </div>
 
-      <p className="mt-6 text-sm text-muted-foreground">
-        Matching and candidate updates are handled by Abiworkers staff. You will be contacted when workers are submitted or selected.
-      </p>
+      <div className="mt-8">
+        <LimitedTracker role="employer" />
+        <p className="mt-3 text-xs text-muted-foreground">Full candidate trackers appear here once workers are matched to this job order.</p>
+      </div>
     </div>
   );
 }
