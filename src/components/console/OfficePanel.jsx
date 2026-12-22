@@ -6,11 +6,13 @@ import SectionForm from '@/components/form/SectionForm';
 import { OFFICE_SECTIONS } from '@/lib/passportSchema';
 import { saveWorker } from '@/lib/workerApi';
 import { base44 } from '@/api/base44Client';
+import { canMoveTo } from '@/lib/statusRules';
 
 const NOTIFY_STATUSES = ['Under Review', 'Rejected', 'Selected', 'Hired', 'Deployed'];
 
 export default function OfficePanel({ passport, office, me, canAdmin }) {
   const qc = useQueryClient();
+  const isAdmin = canAdmin || (me?.role === 'admin' && me?.staff_type === 'admin');
   const [data, setData] = useState(office || { status: 'Available' });
   const [dirty, setDirty] = useState({});
   const [saving, setSaving] = useState(false);
@@ -21,9 +23,13 @@ export default function OfficePanel({ passport, office, me, canAdmin }) {
 
   const save = async () => {
     setError('');
+    const fromStatus = office?.status || 'Available';
+    if (dirty.status && !canMoveTo(fromStatus, dirty.status, isAdmin)) {
+      setError(`Cannot move from ${fromStatus} to ${dirty.status}. Contact an admin for override.`);
+      return;
+    }
     setSaving(true);
     try {
-      const fromStatus = office?.status;
       await saveWorker({ action: 'office', worker_id: passport.id, patch: dirty });
       if (dirty.status && dirty.status !== fromStatus && NOTIFY_STATUSES.includes(dirty.status)) {
         base44.functions.invoke('notifyStatusChange', {
