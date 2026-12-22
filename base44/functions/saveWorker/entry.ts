@@ -21,7 +21,8 @@ const OFFICE_KEYS = ['status', 'remarks', 'info_request', 'documents_verified', 
   'availability_notes', 'home_medical_status', 'inbound_medical_status', 'uae_medical_status', 'package_name', 'designation', 'position', 'contract_period',
   'basic_salary', 'accommodation', 'transportation', 'phone_allowance', 'ticket_allowance', 'other_allowance', 'mol_number', 'visa_type', 'visa_issue_date',
   'visa_expiry_date', 'center_arrival_date', 'uae_entry_date',
-  'deployment_owner', 'travel_date', 'flight_details', 'deployment_date', 'arrival_confirmed', 'deployment_notes'];
+  'deployment_owner', 'travel_date', 'flight_details', 'deployment_date', 'arrival_confirmed', 'deployment_notes',
+  'process_tracker'];
 const ADMIN_ONLY = ['approved', 'sharing_authorized'];
 const PROTECTED_PATCH_KEYS = ['identity_id', 'worker_uid', 'owner_user_id', 'application_number', 'hr_code'];
 const SOURCES = ['Facebook', 'TikTok', 'Agency', 'Direct', 'Referral'];
