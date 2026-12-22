@@ -7,7 +7,7 @@ import { MfaScreen } from '@/components/MfaParts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { LogIn, Mail, Lock, Loader2 } from 'lucide-react';
+import { LogIn, Mail, Lock, Loader2, CheckCircle2 } from 'lucide-react';
 import GoogleIcon from '@/components/GoogleIcon';
 import { safeReturnTo } from '@/lib/authReturnTo';
 import { useLanguage } from '@/lib/i18n';
@@ -46,9 +46,15 @@ export default function Landing() {
 
   if (mfaChallenge) return <MfaScreen><MfaFlow challenge={mfaChallenge} returnTo={returnTo} /></MfaScreen>;
 
+  const benefits = [
+    'Create your Digital Worker Passport once',
+    'Get matched to trusted jobs in the UAE',
+    'Track your progress from application to deployment',
+  ];
+
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
-      {/* Left: Video */}
+      {/* Left: Video (room reserved) */}
       <div className="relative hidden lg:block bg-primary">
         <video
           autoPlay
@@ -58,19 +64,34 @@ export default function Landing() {
           className="absolute inset-0 h-full w-full object-cover"
           src="/abiworkers-intro.mp4"
         />
-        <div className="absolute inset-0 bg-black/20" />
-        <div className="absolute bottom-8 left-8 right-8 text-white">
-          <p className="font-heading text-3xl font-light">Abiworkers</p>
-          <p className="mt-2 text-sm opacity-90">Always Building Inspired Workers Of Reliable, Kind, Excellent, Ready Service</p>
+        <div className="absolute inset-0 bg-black/30" />
+        <div className="absolute bottom-10 left-10 right-10 text-white">
+          <p className="font-heading text-4xl font-light">Abiworkers</p>
+          <p className="mt-3 text-sm leading-relaxed opacity-90">
+            Always Building Inspired Workers Of Reliable, Kind, Excellent, Ready Service
+          </p>
         </div>
       </div>
 
-      {/* Right: Login form */}
+      {/* Right: Value + Login */}
       <div className="flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 text-center lg:text-left">
-            <h1 className="font-heading text-3xl font-light">{t('Welcome back')}</h1>
-            <p className="mt-2 text-sm text-muted-foreground">{t('Log in to your account')}</p>
+        <div className="w-full max-w-md">
+          <div className="mb-8">
+            <h1 className="font-heading text-3xl font-light">{t('Welcome to Abiworkers')}</h1>
+            <p className="mt-2 text-sm text-muted-foreground">Your Digital Worker Passport for trusted opportunities in the UAE.</p>
+
+            <ul className="mt-6 space-y-3">
+              {benefits.map((b) => (
+                <li key={b} className="flex items-start gap-3 text-sm">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <span>{b}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="mb-6 text-center lg:text-left">
+            <h2 className="font-heading text-xl font-light">{t('Log in to your account')}</h2>
           </div>
 
           <Button variant="outline" className="w-full h-12 text-sm font-medium mb-6" onClick={handleGoogle}>
