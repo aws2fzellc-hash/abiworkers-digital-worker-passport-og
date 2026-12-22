@@ -29,6 +29,14 @@ export default function ProcessTracker({ tracker = {}, role = 'admin', workerId,
   const adLeft = abuDhabiInsuranceDays(tracker, location);
   const payment = tracker.payment || { first_50: 'Pending', second_50: 'Pending' };
 
+  const alerts = [];
+  if (visaLeft !== null) {
+    alerts.push(visaLeft > 7 ? `Visa: ${visaLeft} days left` : visaLeft > 0 ? `Urgent — Visa expires in ${visaLeft} days` : 'Visa expired — re-issue needed');
+  }
+  if (adLeft !== null) {
+    alerts.push(adLeft > 3 ? `Abu Dhabi insurance: ${adLeft} days left` : adLeft > 0 ? `Urgent — Insurance due in ${adLeft} days` : 'Insurance overdue — penalty risk');
+  }
+
   const savePhase = async (phaseId, extra = {}) => {
     setSaving(true);
     try {
@@ -60,14 +68,12 @@ export default function ProcessTracker({ tracker = {}, role = 'admin', workerId,
       <h2 className="font-heading text-2xl font-light">Process Tracker</h2>
       <p className="text-sm text-muted-foreground">Your step-by-step journey from application to deployment and after.</p>
 
-      {(visaLeft !== null || adLeft !== null) && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm">
-          {visaLeft !== null && <p>Visa validity: {visaLeft > 0 ? `${visaLeft} days left` : 'Expired — re-issue needed'}</p>}
-          {adLeft !== null && <p>Abu Dhabi insurance: {adLeft > 0 ? `${adLeft} days left` : 'Overdue — penalty risk'}</p>}
+      {alerts.length > 0 && (
+        <div className="rounded-2xl border border-amber-400 bg-amber-50 p-4 text-sm space-y-1">
+          {alerts.map((a, i) => <p key={i} className="font-medium text-amber-900">{a}</p>)}
         </div>
       )}
 
-      {/* Payment Tracking */}
       {(role === 'admin' || role === 'employer') && (
         <div className="rounded-2xl border border-border bg-card p-5">
           <p className="text-xs uppercase tracking-[0.15em] text-muted-foreground">Payment (Recruitment Fee)</p>
