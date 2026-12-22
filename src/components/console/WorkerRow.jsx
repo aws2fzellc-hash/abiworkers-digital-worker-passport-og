@@ -6,15 +6,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { saveWorker } from '@/lib/workerApi';
 import { STATUSES } from '@/lib/passportSchema';
 import { base44 } from '@/api/base44Client';
+import { canMoveTo, nextOptions } from '@/lib/statusRules';
+import useMe from '@/hooks/useMe';
 
 export default function WorkerRow({ worker, office }) {
   const qc = useQueryClient();
+  const { data: me } = useMe();
+  const isAdmin = me?.role === 'admin' && me?.staff_type === 'admin';
   const percent = worker.completion_percent || 0;
   const currentStatus = office?.status || 'Available';
   const displayName = (worker.full_name || 'Unnamed applicant').toUpperCase();
+  const options = nextOptions(currentStatus, isAdmin) || STATUSES;
 
   const updateStatus = async (status) => {
     if (status === currentStatus) return;
+    if (!canMoveTo(currentStatus, status, isAdmin)) {
+      alert(`Cannot move from ${currentStatus} to ${status}. Allowed: ${(nextOptions(currentStatus) || []).join(', ') || 'none'}`);
+      return;
+    }
     try {
       await saveWorker({
         action: 'office',
@@ -25,7 +34,6 @@ export default function WorkerRow({ worker, office }) {
       qc.invalidateQueries({ queryKey: ['workerCounts'] });
       qc.invalidateQueries({ queryKey: ['readyPool'] });
       qc.invalidateQueries({ queryKey: ['office'] });
-      // Notify applicant on important global status changes
       if (['Under Review', 'Rejected', 'Selected', 'Hired', 'Deployed'].includes(status)) {
         base44.functions.invoke('notifyStatusChange', {
           worker_id: worker.id,
@@ -69,7 +77,7 @@ export default function WorkerRow({ worker, office }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {STATUSES.map((s) => (
+              {options.map((s) => (
                 <SelectItem key={s} value={s}>
                   {s}
                 </SelectItem>
