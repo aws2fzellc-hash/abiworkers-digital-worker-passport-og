@@ -45,8 +45,8 @@ export default function SupplyPortal() {
     <div>
       <p className="text-[11px] uppercase tracking-[0.3em] text-accent">Supply partner</p>
       <h1 className="mt-3 font-heading text-4xl font-light sm:text-5xl">Referred Workers</h1>
-      <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-        Workers referred by <strong>{agencyName}</strong>. Toggle to see closed (Rejected / Back Out / Cancelled / Resigned).
+      <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
+        Welcome, <strong>{agencyName}</strong>. Here you can see the workers you referred and update the steps you handle (medical, TESDA, PDOS, OEC, ticket). Closed workers are under the Closed tab.
       </p>
 
       <div className="mt-6 flex gap-2">
@@ -68,7 +68,16 @@ export default function SupplyPortal() {
               <p className="mt-2 text-sm">{w.is_ready ? 'Ready' : 'In progress'} · {w.completion_percent || 0}%</p>
             </button>
           ))}
-          {items.length === 0 && <p className="py-16 text-center text-sm text-muted-foreground lg:col-span-2">No workers in this view.</p>}
+          {items.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center lg:col-span-2">
+              <p className="font-heading text-lg">No workers here yet</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {showClosed
+                  ? 'No closed applications at the moment.'
+                  : 'Workers you refer will appear here. You can then update their process steps.'}
+              </p>
+            </div>
+          )}
         </div>
       )}
 
