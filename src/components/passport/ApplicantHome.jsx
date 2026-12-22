@@ -5,6 +5,7 @@ import ReadinessPanel from '@/components/passport/ReadinessPanel';
 import SectionChecklist from '@/components/passport/SectionChecklist';
 import ApplicantOffers from '@/components/passport/ApplicantOffers';
 import AnnouncementsBanner from '@/components/passport/AnnouncementsBanner';
+import StatusTimeline from '@/components/passport/StatusTimeline';
 import { computeCompletion } from '@/lib/passportSchema';
 import { useLanguage } from '@/lib/i18n';
 
@@ -14,6 +15,7 @@ export default function ApplicantHome({ passport, office }) {
   return (
     <div className="space-y-8">
       <AnnouncementsBanner />
+      <StatusTimeline status={office?.status} />
       <PassportCard passport={passport} status={office?.status} completion={completion} />
       {office?.info_request && (
         <div className="flex gap-4 rounded-3xl border border-accent/40 bg-accent/10 p-6">
