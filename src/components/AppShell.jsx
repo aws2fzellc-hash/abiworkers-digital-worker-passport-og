@@ -23,6 +23,7 @@ function Shell({ me }) {
       ['/console/jobs', 'Job Orders'],
       ...(isFullAdmin(me)
         ? [
+            ['/console/cancelled', 'Cancelled Applicants'],
             ['/console/reports', 'Reports'],
             ['/console/agencies', 'Partner Agencies'],
             ['/console/announcements', 'Announcements'],
