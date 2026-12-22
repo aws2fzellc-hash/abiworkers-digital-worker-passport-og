@@ -5,6 +5,7 @@ import PassportCard from '@/components/passport/PassportCard';
 import ReadinessPanel from '@/components/passport/ReadinessPanel';
 import SectionChecklist from '@/components/passport/SectionChecklist';
 import OfficePanel from '@/components/console/OfficePanel';
+import OnboardingChecklist from '@/components/console/OnboardingChecklist';
 import HistoryPanel from '@/components/console/HistoryPanel';
 import SubmissionHistory from '@/components/console/SubmissionHistory';
 import ScorePanel from '@/components/console/ScorePanel';
@@ -36,6 +37,7 @@ export default function WorkerDetail() {
         ))}
       </div>
       <ReadinessPanel completion={computeCompletion(passport, office.data)} />
+      <OnboardingChecklist office={office.data} />
       <ScorePanel passport={passport} />
       <SkillAssessmentPanel passport={passport} me={me} />
       <OfficePanel key={office.data?.id || 'new'} passport={passport} office={office.data} me={me} canAdmin={isFullAdmin(me)} />

@@ -34,10 +34,12 @@ export default function OfficePanel({ passport, office, me, canAdmin }) {
   return (
     <section>
       <h2 className="font-heading text-2xl font-light">Office record</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Managed by Abiworkers staff. {!canAdmin && 'Approval and sharing are reserved for admins.'}</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Application status, medical, package, salary, MOL, visa, and deployment. {!canAdmin && 'Approval and sharing are reserved for admins.'}
+      </p>
       <div className="mt-5 space-y-4">
         {OFFICE_SECTIONS.map((s) => (
-          <div key={s.id} className="rounded-3xl border border-border bg-card/60 p-6">
+          <div key={s.id} id={`office-${s.id}`} className="scroll-mt-24 rounded-3xl border border-border bg-card/60 p-6">
             <h3 className="mb-5 text-[11px] font-medium uppercase tracking-[0.2em] text-accent">{s.title}</h3>
             <SectionForm fields={s.fields} data={data} onChange={change} canAdmin={canAdmin} />
           </div>

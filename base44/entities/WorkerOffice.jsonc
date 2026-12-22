@@ -14,9 +14,11 @@
       "type": "string",
       "enum": [
         "Available",
+        "Under Review",
         "Selected",
         "Hired",
         "Deployed",
+        "Rejected",
         "Cancelled",
         "Back Out",
         "Resigned"
@@ -24,8 +26,10 @@
       "enumColors": [
         "green",
         "blue",
+        "blue",
         "yellow",
         "pink",
+        "red",
         "red",
         "red",
         "gray"

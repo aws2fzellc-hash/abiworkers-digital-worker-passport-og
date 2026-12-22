@@ -11,7 +11,6 @@ const LEVELS = ['Basic', 'Intermediate', 'Fluent'];
 const MED = ['Pending', 'Passed', 'Failed'];
 const YN = ['Yes', 'No'];
 
-// IF/THEN helpers: a field is only shown when its condition is true.
 export const insideUAE = (d) => d.location_type === 'Inside UAE';
 const viaPartner = (d) => ['Partner Agency', 'Agent Referral'].includes(d.applicant_source);
 const fromAgent = (d) => d.applicant_source === 'Agent Referral';
@@ -19,8 +18,8 @@ const namedReferrer = (d) => ['Agent Referral', 'Employee Referral'].includes(d.
 const hasChildren = (d) => Number(d.number_of_children) > 0;
 const hasTattoo = (d) => d.visible_tattoo === 'Yes' || d.hidden_tattoo === 'Yes';
 const needsChildrenCount = (d) => !!d.marital_status && d.marital_status !== 'Single';
-// UAE-only documents show for applicants inside the UAE, or when something is already on file.
-const uaeOr = (...keys) => (d) => insideUAE(d) || keys.some((k) => filled(d[k]));
+const filledFn = (v) => v !== undefined && v !== null && v !== '';
+const uaeOr = (...keys) => (d) => insideUAE(d) || keys.some((k) => filledFn(d[k]));
 const hasEid = uaeOr('emirates_id_file', 'emirates_id_number');
 const hasLabour = uaeOr('labour_card_file', 'labour_id', 'labour_documents_file');
 const hasInsurance = uaeOr('insurance_card_file', 'insurance_id');
@@ -37,7 +36,6 @@ const f = (key, label, type = 'text', extra = {}) => ({ key, label, type, ...ext
 const sel = (key, label, options, extra = {}) => f(key, label, 'select', { options, ...extra });
 const req = { required: true };
 
-// Fields with `tile` are upload cards that read the document; `custom` fields are drawn by their own component.
 export const SECTIONS = [
   { id: 'referral', title: 'Referral information', blurb: 'How you found Abiworkers and where you are now.', fields: [
     sel('applicant_source', 'How did you find us?', APPLICANT_SOURCES, req),
@@ -173,7 +171,9 @@ export const OFFICE_SECTIONS = [
     f('availability_notes', 'Availability Notes', 'textarea'),
   ] },
   { id: 'medicalStatus', title: 'Medical Results', fields: [
-    sel('home_medical_status', 'Home Country Medical', MED), sel('uae_medical_status', 'UAE Medical', MED),
+    sel('home_medical_status', 'Home Country Medical', MED),
+    sel('inbound_medical_status', 'Inbound Medical', MED),
+    sel('uae_medical_status', 'UAE Medical', MED),
   ] },
   { id: 'package', title: 'Employment Package', fields: [
     f('package_name', 'Package Name'), f('designation', 'Designation'), f('position', 'Position'), f('contract_period', 'Contract Period'),
@@ -184,13 +184,20 @@ export const OFFICE_SECTIONS = [
     f('total_salary', 'Total Salary', 'computed', { compute: totalSalary }),
   ] },
   { id: 'mol', title: 'MOL Details', fields: [f('mol_number', 'MOL Number')] },
-  { id: 'visa', title: 'Visa Details', fields: [
-    f('visa_type', 'Visa Type'), f('visa_issue_date', 'Visa Issue Date', 'date'), f('visa_expiry_date', 'Visa Expiry Date', 'date'),
-    f('center_arrival_date', 'Center Arrival Date', 'date'), f('uae_entry_date', 'UAE Entry Date', 'date'),
+  { id: 'visa', title: 'Visa & entry tracking', fields: [
+    f('visa_type', 'Visa Type'),
+    f('visa_issue_date', 'Visa Issue Date', 'date'),
+    f('visa_expiry_date', 'Visa Expiry Date', 'date'),
+    f('center_arrival_date', 'Center Arrival Date', 'date'),
+    f('uae_entry_date', 'UAE Entry Date', 'date'),
   ] },
-  { id: 'deployment', title: 'Deployment', fields: [
-    f('deployment_owner', 'Responsible Staff'), f('travel_date', 'Travel Date', 'date'), f('flight_details', 'Flight Details'),
-    f('deployment_date', 'Deployment Date', 'date'), f('arrival_confirmed', 'Arrival confirmed', 'switch'), f('deployment_notes', 'Deployment Notes', 'textarea'),
+  { id: 'deployment', title: 'Deployment & travel', fields: [
+    f('deployment_owner', 'Responsible Staff'),
+    f('travel_date', 'Travel Date', 'date'),
+    f('flight_details', 'Flight Details', 'textarea'),
+    f('deployment_date', 'Deployment Date', 'date'),
+    f('arrival_confirmed', 'Arrival confirmed', 'switch'),
+    f('deployment_notes', 'Deployment Notes', 'textarea'),
   ] },
 ];
 
@@ -206,8 +213,6 @@ const fieldFilled = (field, p) => field.key === 'intro_video_file' ? hasIntroduc
 export const fieldVisible = (field, p) => !field.showIf || field.showIf(p);
 const isDoc = (field) => field.type === 'file' || field.type === 'image' || field.type === 'video';
 
-// A section with a condition stays hidden until it applies, unless it already holds data
-// or the applicant chose to add it.
 export function sectionVisible(section, p, revealed) {
   if (!section.showIf) return true;
   if (section.showIf(p)) return true;
@@ -215,7 +220,6 @@ export function sectionVisible(section, p, revealed) {
   return section.fields.some((x) => filled(p[x.key]));
 }
 
-// Local progress uses the required fields; pool eligibility comes from the saved readiness status.
 export function computeCompletion(p, office) {
   const sections = SECTIONS.filter((s) => sectionVisible(s, p));
   const required = sections.flatMap((s) => s.fields).filter((x) => x.required && fieldVisible(x, p));
@@ -230,7 +234,6 @@ export function computeCompletion(p, office) {
   return { percent, missingDocuments, missingRequirements, isComplete, isReady: isComplete && p.readiness_status === 'READY' && office?.documents_verified === true && p.ocr_passed === true, awaitingOcr: office?.documents_verified === true && p.ocr_passed !== true };
 }
 
-// A section still missing something the applicant must fill.
 export const sectionBlocked = (section, p) => section.fields.some((x) => x.required && fieldVisible(x, p) && !fieldFilled(x, p));
 
 export function sectionDone(section, p) {
@@ -248,7 +251,6 @@ export const fieldLabelFor = (key) => {
   return key;
 };
 
-// Every date the app shows is DD/MM/YYYY.
 export const formatDate = (d) => {
   if (!d) return '';
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d));
