@@ -4,6 +4,21 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { saveWorker } from '@/lib/workerApi';
 
+const PHASE_DESC = {
+  medical: 'Medical check in the Philippines. Only “Fit to Work” can proceed.',
+  selection: 'Abiworkers matches you to a job order.',
+  tesda: 'Required training for first-timers (skipped if you have GCC experience).',
+  visa: 'Employer issues the work visa. Starts the 60-day countdown.',
+  embassy: 'Contract is verified and sent to the recruitment agency.',
+  pdos: 'Pre-departure orientation and OWWA membership.',
+  oec: 'Overseas Employment Certificate is issued.',
+  ticket: 'Flight is booked and you are ready to leave.',
+  arrival: 'You have arrived in the UAE.',
+  uae_onboarding: 'Medical, Emirates ID, insurance, and residency in the UAE.',
+  employment: 'Active work — salary, day off, and contract monitoring.',
+  end: 'Contract finished or ended. Benefits and clearance.',
+};
+
 export default function ProcessTracker({ tracker = {}, role = 'admin', workerId, location, onSaved }) {
   const [editing, setEditing] = useState(null);
   const [value, setValue] = useState('');
@@ -37,7 +52,7 @@ export default function ProcessTracker({ tracker = {}, role = 'admin', workerId,
   return (
     <div className="space-y-4">
       <h2 className="font-heading text-2xl font-light">Process Tracker</h2>
-      <p className="text-sm text-muted-foreground">Step-by-step progress from medical to deployment and after.</p>
+      <p className="text-sm text-muted-foreground">Your step-by-step journey from application to deployment and after.</p>
 
       {(visaLeft !== null || adLeft !== null) && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm">
@@ -58,6 +73,7 @@ export default function ProcessTracker({ tracker = {}, role = 'admin', workerId,
                 <div>
                   <p className="text-xs text-muted-foreground">{i + 1}. {p.title}</p>
                   <p className="mt-1 font-medium">{status}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{PHASE_DESC[p.id]}</p>
                 </div>
                 {editable && editing !== p.id && (
                   <button type="button" className="text-xs text-primary underline" onClick={() => { setEditing(p.id); setValue(status); }}>
