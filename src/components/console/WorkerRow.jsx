@@ -10,6 +10,7 @@ export default function WorkerRow({ worker, office }) {
   const qc = useQueryClient();
   const percent = worker.completion_percent || 0;
   const currentStatus = office?.status || 'Available';
+  const displayName = (worker.full_name || 'Unnamed applicant').toUpperCase();
 
   const updateStatus = async (status) => {
     if (status === currentStatus) return;
@@ -19,7 +20,6 @@ export default function WorkerRow({ worker, office }) {
         worker_id: worker.id,
         patch: { status },
       });
-      // Refresh the list
       qc.invalidateQueries({ queryKey: ['workers'] });
       qc.invalidateQueries({ queryKey: ['workerCounts'] });
       qc.invalidateQueries({ queryKey: ['readyPool'] });
@@ -34,14 +34,14 @@ export default function WorkerRow({ worker, office }) {
     <div className="group flex items-center gap-4 rounded-2xl border border-border bg-card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5">
       <Link to={`/console/worker/${worker.id}`} className="flex h-16 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
         {worker.profile_picture ? (
-          <PrivateImage uri={worker.profile_picture} alt={worker.full_name} className="h-full w-full" />
+          <PrivateImage uri={worker.profile_picture} alt={displayName} className="h-full w-full" />
         ) : (
           <User className="h-5 w-5 text-muted-foreground" />
         )}
       </Link>
 
       <Link to={`/console/worker/${worker.id}`} className="min-w-0 flex-1">
-        <p className="truncate font-heading text-lg">{worker.full_name || 'Unnamed applicant'}</p>
+        <p className="truncate font-heading text-lg">{displayName}</p>
         <p className="truncate text-xs text-muted-foreground">
           {[worker.worker_uid, worker.nationality].filter(Boolean).join(' · ')}
         </p>
@@ -54,7 +54,6 @@ export default function WorkerRow({ worker, office }) {
       </Link>
 
       <div className="flex shrink-0 flex-col items-end gap-1.5 text-[11px]">
-        {/* Quick Status Dropdown */}
         <div onClick={(e) => e.stopPropagation()} className="w-36">
           <Select value={currentStatus} onValueChange={updateStatus}>
             <SelectTrigger className="h-8 text-xs">
