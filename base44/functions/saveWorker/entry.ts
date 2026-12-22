@@ -191,6 +191,16 @@ export default async function(req) {
     for (const k of allowed) {
       if (k in patch && JSON.stringify(norm(before[k])) !== JSON.stringify(norm(patch[k]))) clean[k] = patch[k];
     }
+
+    // Backend validation: only registered Supply or Both partners can be used for referral
+    if (action === 'profile' && clean.agency_name) {
+      const agencies = await db.Agency.filter({ name: clean.agency_name, agency_type: { $in: ['Supply', 'Both'] } }, { limit: 1 });
+      const valid = (agencies.items || agencies || []).length > 0;
+      if (!valid) {
+        return Response.json({ error: 'Selected agency is not a registered Supply partner.', field_errors: { agency_name: 'Please select a registered partner agency.' } }, { status: 400 });
+      }
+    }
+
     if (action === 'profile') {
       // A new file reference must be one already on this record or an upload by the caller (or, for staff, the applicant).
       const known = new Set(passportFiles(passport));
