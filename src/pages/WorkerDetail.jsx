@@ -11,6 +11,7 @@ import HistoryPanel from '@/components/console/HistoryPanel';
 import SubmissionHistory from '@/components/console/SubmissionHistory';
 import ScorePanel from '@/components/console/ScorePanel';
 import SkillAssessmentPanel from '@/components/console/SkillAssessmentPanel';
+import ProcessTracker from '@/components/tracker/ProcessTracker';
 import useMe from '@/hooks/useMe';
 import { usePassport, useOffice } from '@/hooks/usePassport';
 import { isFullAdmin } from '@/lib/roles';
@@ -26,6 +27,8 @@ export default function WorkerDetail() {
   const office = useOffice(id);
   if (!me || !passport || office.isLoading) return <Loader />;
 
+  const tracker = office.data?.process_tracker || {};
+
   return (
     <div className="space-y-8">
       <Link to="/console" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> All workers</Link>
@@ -40,6 +43,7 @@ export default function WorkerDetail() {
       </div>
       <ReadinessPanel completion={computeCompletion(passport, office.data)} />
       <OnboardingChecklist office={office.data} />
+      <ProcessTracker tracker={tracker} role="admin" />
       <ScorePanel passport={passport} />
       <SkillAssessmentPanel passport={passport} me={me} />
       <OfficePanel key={office.data?.id || 'new'} passport={passport} office={office.data} me={me} canAdmin={isFullAdmin(me)} />
