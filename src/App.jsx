@@ -11,6 +11,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/AppShell';
 import AuthLanguage from '@/components/AuthLanguage';
 import Login from './pages/Login';
+import Landing from './pages/Landing';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
@@ -60,7 +61,7 @@ const AuthenticatedApp = () => {
   return (
     <Routes>
       <Route element={<AuthLanguage />}>
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<Landing />} />
         <Route path="/register" element={<Register />} />
       </Route>
       <Route path="/forgot-password" element={<ForgotPassword />} />
