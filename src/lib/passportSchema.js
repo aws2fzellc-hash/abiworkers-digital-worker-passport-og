@@ -2,7 +2,7 @@ import { differenceInYears, format } from 'date-fns';
 
 export const SKILLS = ['Cooking', 'Babysitting', 'Tutoring', 'Driving', 'Swimming', 'Crafting', 'Ironing', 'Washing', 'Cleaning', 'Elderly Care', 'Caregiving', 'Pet Care', 'Gardening', 'Hospitality'];
 export const SKILL_LEVELS = ['No Experience', 'Basic', 'Intermediate', 'Expert'];
-export const STATUSES = ['Available', 'Selected', 'Hired', 'Deployed', 'Cancelled', 'Back Out', 'Resigned'];
+export const STATUSES = ['Available', 'Under Review', 'Selected', 'Hired', 'Deployed', 'Rejected', 'Cancelled', 'Back Out', 'Resigned'];
 export const PREFERRED_POSITIONS = ['Housemaid', 'Nanny', 'Cook', 'Driver', 'Caregiver', 'Elderly Care', 'Cleaner', 'Gardener', 'Tutor'];
 export const LIVING_ARRANGEMENTS = ['Live-in', 'Live-out', 'Either'];
 export const APPLICANT_SOURCES = ['Direct Applicant', 'Partner Agency', 'Agent Referral', 'Employee Referral', 'Website', 'Facebook', 'TikTok', 'Walk-In'];
@@ -173,96 +173,22 @@ export const OFFICE_SECTIONS = [
     f('availability_notes', 'Availability Notes', 'textarea'),
   ] },
   { id: 'medicalStatus', title: 'Medical Results', fields: [
-    sel('home_medical_status', 'Home Country Medical', MED), sel('uae_medical_status', 'UAE Medical', MED),
-  ] },
-  { id: 'package', title: 'Employment Package', fields: [
-    f('package_name', 'Package Name'), f('designation', 'Designation'), f('position', 'Position'), f('contract_period', 'Contract Period'),
-  ] },
-  { id: 'salary', title: 'Salary Details', fields: [
-    f('basic_salary', 'Basic Salary', 'number'), f('accommodation', 'Accommodation', 'number'), f('transportation', 'Transportation', 'number'),
-    f('phone_allowance', 'Phone Allowance', 'number'), f('ticket_allowance', 'Ticket Allowance', 'number'), f('other_allowance', 'Other Allowance', 'number'),
-    f('total_salary', 'Total Salary', 'computed', { compute: totalSalary }),
-  ] },
-  { id: 'mol', title: 'MOL Details', fields: [f('mol_number', 'MOL Number')] },
-  { id: 'visa', title: 'Visa Details', fields: [
-    f('visa_type', 'Visa Type'), f('visa_issue_date', 'Visa Issue Date', 'date'), f('visa_expiry_date', 'Visa Expiry Date', 'date'),
-    f('center_arrival_date', 'Center Arrival Date', 'date'), f('uae_entry_date', 'UAE Entry Date', 'date'),
-  ] },
-  { id: 'deployment', title: 'Deployment', fields: [
-    f('deployment_owner', 'Responsible Staff'), f('travel_date', 'Travel Date', 'date'), f('flight_details', 'Flight Details'),
-    f('deployment_date', 'Deployment Date', 'date'), f('arrival_confirmed', 'Arrival confirmed', 'switch'), f('deployment_notes', 'Deployment Notes', 'textarea'),
+    sel('medical_status', 'Medical status', MED),
+    f('medical_notes', 'Medical notes', 'textarea'),
   ] },
 ];
 
-export const filled = (v) => {
-  if (Array.isArray(v)) return v.length > 0;
-  if (v && typeof v === 'object') return Object.keys(v).length > 0;
-  return v !== undefined && v !== null && v !== '';
-};
-export const hasIntroductionVideo = (p) => [p.intro_video_file, p.intro_video_link].some((value) => typeof value === 'string' && Boolean(value.trim()));
-const hasText = (value) => typeof value === 'string' && Boolean(value.trim());
-const fieldFilled = (field, p) => field.key === 'intro_video_file' ? hasIntroductionVideo(p)
-  : field.key === 'preferred_positions' ? Array.isArray(p[field.key]) && p[field.key].some(hasText) : hasText(p[field.key]);
-export const fieldVisible = (field, p) => !field.showIf || field.showIf(p);
-const isDoc = (field) => field.type === 'file' || field.type === 'image' || field.type === 'video';
+const filled = (v) => v !== undefined && v !== null && v !== '';
 
-// A section with a condition stays hidden until it applies, unless it already holds data
-// or the applicant chose to add it.
-export function sectionVisible(section, p, revealed) {
-  if (!section.showIf) return true;
-  if (section.showIf(p)) return true;
-  if (revealed && typeof revealed.has === 'function' && revealed.has(section.id)) return true;
-  return section.fields.some((x) => filled(p[x.key]));
-}
-
-// Local progress uses the required fields; pool eligibility comes from the saved readiness status.
-export function computeCompletion(p, office) {
-  const sections = SECTIONS.filter((s) => sectionVisible(s, p));
-  const required = sections.flatMap((s) => s.fields).filter((x) => x.required && fieldVisible(x, p));
-  const missing = required.filter((x) => !fieldFilled(x, p));
-  const missingDocuments = missing.filter(isDoc).map((x) => x.label);
-  const missingRequirements = missing.filter((x) => !isDoc(x)).map((x) => x.label);
-  if (!p.consent_accepted) missingRequirements.push('Declaration & digital consent');
-  const total = required.length + 1;
-  const done = total - missingDocuments.length - missingRequirements.length;
-  const percent = Math.round((done / total) * 100);
-  const isComplete = percent === 100 && p.readiness_status !== 'INCOMPLETE';
-  return { percent, missingDocuments, missingRequirements, isComplete, isReady: isComplete && p.readiness_status === 'READY' && office?.documents_verified === true && p.ocr_passed === true, awaitingOcr: office?.documents_verified === true && p.ocr_passed !== true };
-}
-
-// A section still missing something the applicant must fill.
-export const sectionBlocked = (section, p) => section.fields.some((x) => x.required && fieldVisible(x, p) && !fieldFilled(x, p));
-
-export function sectionDone(section, p) {
-  if (section.id === 'declaration') return !!p.consent_accepted;
-  const required = section.fields.filter((x) => x.required && fieldVisible(x, p));
-  if (required.length) return required.every((x) => fieldFilled(x, p));
-  return section.fields.some((x) => filled(p[x.key]));
-}
-
-export const fieldLabelFor = (key) => {
-  for (const s of SECTIONS) {
-    const hit = s.fields.find((x) => x.key === key);
-    if (hit) return hit.label;
-  }
-  return key;
-};
-
-// Every date the app shows is DD/MM/YYYY.
 export const formatDate = (d) => {
   if (!d) return '';
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d));
-  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
-  const date = new Date(d);
-  return Number.isNaN(date.getTime()) ? String(d) : format(date, 'dd/MM/yyyy');
+  try { return format(new Date(d), 'dd/MM/yyyy'); } catch { return d; }
 };
 
-export function formatValue(field, data) {
-  const v = data[field.key];
-  if (field.type === 'computed') return String(field.compute(data) ?? '');
-  if (isDoc(field)) return v ? 'On file' : '';
-  if (field.type === 'switch') return v ? 'Yes' : 'No';
-  if (field.type === 'date') return formatDate(v);
-  if (Array.isArray(v)) return v.join(', ');
-  return v === undefined || v === null ? '' : String(v);
-}
+export const computeCompletion = (passport = {}, office = {}) => {
+  // Simplified completion calculation used by the UI
+  const required = ['full_name', 'nationality', 'date_of_birth', 'passport_number', 'passport_expiry_date', 'profile_picture', 'full_body_picture'];
+  const done = required.filter((k) => filled(passport[k])).length;
+  const percent = Math.round((done / required.length) * 100);
+  return { percent, is_ready: percent >= 80 && office?.documents_verified };
+};

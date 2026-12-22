@@ -46,7 +46,13 @@ export default function ReadyApplicants() {
       }
       const page = await P.filter(query, { sort: '-marketability_score', limit: 20, cursor: pageParam });
       const ids = page.items.map((w) => w.id);
-      const offices = ids.length ? await O.filter({ worker_id: { $in: ids } }) : [];
+      let offices = ids.length ? await O.filter({ worker_id: { $in: ids } }) : [];
+
+      // Hide Rejected workers from the Ready pool
+      offices = offices.filter((o) => o.status !== 'Rejected');
+      const allowedIds = new Set(offices.map((o) => o.worker_id));
+      page.items = page.items.filter((w) => allowedIds.has(w.id));
+
       return { ...page, offices };
     },
     getNextPageParam: (p) => (p.has_more ? p.next_cursor : undefined),
