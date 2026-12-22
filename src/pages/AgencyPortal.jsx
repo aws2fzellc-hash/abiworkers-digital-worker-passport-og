@@ -45,8 +45,8 @@ export default function AgencyPortal() {
     <div>
       <p className="text-[11px] uppercase tracking-[0.3em] text-accent">Demand partner</p>
       <h1 className="mt-3 font-heading text-4xl font-light sm:text-5xl">Job Orders</h1>
-      <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-        Post and manage job orders for <strong>{agencyName}</strong>. Abiworkers staff will match workers to your requests.
+      <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
+        Welcome, <strong>{agencyName}</strong>. Post job orders here. Abiworkers staff will match ready workers to your requests and keep you updated.
       </p>
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -79,7 +79,13 @@ export default function AgencyPortal() {
             </Link>
           ))}
           {items.length === 0 && (
-            <p className="py-16 text-center text-sm text-muted-foreground">No job orders yet. Create your first request.</p>
+            <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
+              <p className="font-heading text-lg">No job orders yet</p>
+              <p className="mt-2 text-sm text-muted-foreground">Create your first job order so Abiworkers can start matching workers for you.</p>
+              <Button asChild className="mt-4 rounded-full">
+                <Link to="/agency/jobs/new">Create job order</Link>
+              </Button>
+            </div>
           )}
         </div>
       )}
