@@ -34,6 +34,7 @@ import OfferLetterPage from './pages/OfferLetterPage';
 import AgencyPortal from './pages/AgencyPortal';
 import AgencyJobEdit from './pages/AgencyJobEdit';
 import AgencyJobDetail from './pages/AgencyJobDetail';
+import CancelledApplicants from './pages/CancelledApplicants';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -86,6 +87,7 @@ const AuthenticatedApp = () => {
             <Route path="/console/offer/:candidateId" element={<OfferLetterPage />} />
           </Route>
           <Route element={<StaffRoute adminOnly />}>
+            <Route path="/console/cancelled" element={<CancelledApplicants />} />
             <Route path="/console/reports" element={<Reports />} />
             <Route path="/console/agencies" element={<Agencies />} />
             <Route path="/console/announcements" element={<Announcements />} />
