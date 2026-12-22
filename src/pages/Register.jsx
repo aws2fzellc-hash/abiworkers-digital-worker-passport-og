@@ -7,7 +7,7 @@ import { MfaScreen } from "@/components/MfaParts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { UserPlus, Mail, Lock, Loader2 } from "lucide-react";
+import { UserPlus, Mail, Lock, Loader2, CheckCircle2 } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
@@ -26,6 +26,12 @@ export default function Register() {
   const [mfaChallenge, setMfaChallenge] = useState(null);
   const { t } = useLanguage();
   const loginPath = "/login" + (safeReturnTo() !== "/" ? "?returnTo=" + encodeURIComponent(safeReturnTo()) : "");
+
+  const benefits = [
+    'Create your Digital Worker Passport',
+    'Apply once and get matched to UAE jobs',
+    'Track every step until deployment',
+  ];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -83,7 +89,6 @@ export default function Register() {
     catch (err) { setError(err.message || 'Unable to sign in with Google'); }
   };
 
-  // The account is verified; the second sign-in step replaces the whole page and finishes signing in.
   if (mfaChallenge) return <MfaScreen><MfaFlow challenge={mfaChallenge} returnTo={safeReturnTo()} /></MfaScreen>;
 
   if (showOtp) {
@@ -99,13 +104,7 @@ export default function Register() {
           </div>
         )}
         <div className="flex justify-center mb-6">
-          <InputOTP
-            maxLength={6}
-            value={otpCode}
-            onChange={setOtpCode}
-            autoFocus
-            autoComplete="one-time-code"
-          >
+          <InputOTP maxLength={6} value={otpCode} onChange={setOtpCode} autoFocus autoComplete="one-time-code">
             <InputOTPGroup>
               <InputOTPSlot index={0} />
               <InputOTPSlot index={1} />
@@ -116,25 +115,12 @@ export default function Register() {
             </InputOTPGroup>
           </InputOTP>
         </div>
-        <Button
-          className="w-full h-12 font-medium"
-          onClick={handleVerify}
-          disabled={loading || otpCode.length < 6}
-        >
-          {loading ? (
-            <>
-              <Loader2 className="w-4 h-4 me-2 animate-spin" />
-              {t('Verifying...')}
-            </>
-          ) : (
-            t('Verify')
-          )}
+        <Button className="w-full h-12 font-medium" onClick={handleVerify} disabled={loading || otpCode.length < 6}>
+          {loading ? <><Loader2 className="w-4 h-4 me-2 animate-spin" />{t('Verifying...')}</> : t('Verify')}
         </Button>
         <p className="text-center text-sm text-muted-foreground mt-4">
           {t("Didn't receive the code?")}{" "}
-          <button onClick={handleResend} className="text-primary font-medium hover:underline">
-            {t('Resend')}
-          </button>
+          <button onClick={handleResend} className="text-primary font-medium hover:underline">{t('Resend')}</button>
         </p>
       </AuthLayout>
     );
@@ -144,102 +130,59 @@ export default function Register() {
     <AuthLayout
       icon={UserPlus}
       title={t('Create your account')}
-      subtitle={t('Sign up to get started')}
+      subtitle={t('Join Abiworkers and start your journey')}
       footer={
         <>
           {t('Already have an account?')}{" "}
-          <Link
-            to={loginPath}
-            className="text-primary font-medium hover:underline"
-          >
-            {t('Log in')}
-          </Link>
+          <Link to={loginPath} className="text-primary font-medium hover:underline">{t('Log in')}</Link>
         </>
       }
     >
-      <Button
-        variant="outline"
-        className="w-full h-12 text-sm font-medium mb-6"
-        onClick={handleGoogle}
-      >
+      <ul className="mb-6 space-y-2 text-sm">
+        {benefits.map((b) => (
+          <li key={b} className="flex items-start gap-2">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span>{b}</span>
+          </li>
+        ))}
+      </ul>
+
+      <Button variant="outline" className="w-full h-12 text-sm font-medium mb-6" onClick={handleGoogle}>
         <GoogleIcon className="w-5 h-5 me-2" />
         {t('Continue with Google')}
       </Button>
 
       <div className="relative mb-6">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-border" />
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-card px-3 text-muted-foreground">{t('or')}</span>
-        </div>
+        <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>
+        <div className="relative flex justify-center text-xs uppercase"><span className="bg-card px-3 text-muted-foreground">{t('or')}</span></div>
       </div>
 
-      {error && (
-        <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-          {t(error)}
-        </div>
-      )}
+      {error && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{t(error)}</div>}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">{t('Email')}</Label>
           <div className="relative">
-            <Mail className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              autoFocus
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="ps-10 h-12"
-              required
-            />
+            <Mail className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input id="email" type="email" autoComplete="email" autoFocus placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="ps-10 h-12" required />
           </div>
         </div>
         <div className="space-y-2">
           <Label htmlFor="password">{t('Password')}</Label>
           <div className="relative">
-            <Lock className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
-            <Input
-              id="password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="ps-10 h-12"
-              required
-            />
+            <Lock className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input id="password" type="password" autoComplete="new-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="ps-10 h-12" required />
           </div>
         </div>
         <div className="space-y-2">
           <Label htmlFor="confirm">{t('Confirm Password')}</Label>
           <div className="relative">
-            <Lock className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
-            <Input
-              id="confirm"
-              type="password"
-              autoComplete="new-password"
-              placeholder="••••••••"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="ps-10 h-12"
-              required
-            />
+            <Lock className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input id="confirm" type="password" autoComplete="new-password" placeholder="••••••••" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="ps-10 h-12" required />
           </div>
         </div>
         <Button type="submit" className="w-full h-12 font-medium" disabled={loading}>
-          {loading ? (
-            <>
-              <Loader2 className="w-4 h-4 me-2 animate-spin" />
-              {t('Creating account...')}
-            </>
-          ) : (
-            t('Create account')
-          )}
+          {loading ? <><Loader2 className="w-4 h-4 me-2 animate-spin" />{t('Creating account...')}</> : t('Create account')}
         </Button>
       </form>
     </AuthLayout>
