@@ -5,6 +5,7 @@ import PrivateImage from '@/components/passport/PrivateImage';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { saveWorker } from '@/lib/workerApi';
 import { STATUSES } from '@/lib/passportSchema';
+import { base44 } from '@/api/base44Client';
 
 export default function WorkerRow({ worker, office }) {
   const qc = useQueryClient();
@@ -24,6 +25,14 @@ export default function WorkerRow({ worker, office }) {
       qc.invalidateQueries({ queryKey: ['workerCounts'] });
       qc.invalidateQueries({ queryKey: ['readyPool'] });
       qc.invalidateQueries({ queryKey: ['office'] });
+      // Notify applicant on important global status changes
+      if (['Under Review', 'Rejected', 'Selected', 'Hired', 'Deployed'].includes(status)) {
+        base44.functions.invoke('notifyStatusChange', {
+          worker_id: worker.id,
+          from_status: currentStatus,
+          to_status: status,
+        }).catch(() => {});
+      }
     } catch (err) {
       console.error('Failed to update status', err);
       alert('Failed to update status');

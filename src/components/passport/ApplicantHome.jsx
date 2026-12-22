@@ -3,6 +3,7 @@ import { FileText, MessageSquareWarning } from 'lucide-react';
 import PassportCard from '@/components/passport/PassportCard';
 import ReadinessPanel from '@/components/passport/ReadinessPanel';
 import SectionChecklist from '@/components/passport/SectionChecklist';
+import ApplicantOffers from '@/components/passport/ApplicantOffers';
 import { computeCompletion } from '@/lib/passportSchema';
 import { useLanguage } from '@/lib/i18n';
 
@@ -21,6 +22,7 @@ export default function ApplicantHome({ passport, office }) {
           </div>
         </div>
       )}
+      <ApplicantOffers />
       <ReadinessPanel completion={completion} />
       <SectionChecklist passport={passport} />
       <div className="flex flex-wrap gap-3">

@@ -15,6 +15,8 @@ import { stageSummary } from '@/lib/candidateStage';
 import { saveWorker } from '@/lib/workerApi';
 import useJobCandidates, { JobCandidate, CANDIDATE_STATUSES } from '@/hooks/useJobCandidates';
 
+const notify = (payload) => base44.functions.invoke('notifyStatusChange', payload).catch(() => {});
+
 export default function CandidateList({ jobId, job }) {
   const qc = useQueryClient();
   const { data, isLoading } = useJobCandidates(jobId);
@@ -50,6 +52,16 @@ export default function CandidateList({ jobId, job }) {
     qc.invalidateQueries({ queryKey: ['jobMatches'] });
     await log(c, c.status || 'Matched', status, status === 'Reserved' ? { expiry_to: data.reserved_until } : undefined);
     if (status === 'Offer Accepted') await hire(c);
+    // Email the applicant on important status changes
+    if (['Interview Requested', 'Interview Scheduled', 'Offer Made', 'Offer Accepted', 'Offer Declined', 'Rejected', 'Selected'].includes(status)) {
+      notify({
+        worker_id: c.worker_id,
+        from_status: c.status || 'Matched',
+        to_status: status,
+        job_title: job?.title,
+        offer_salary: c.offer_salary || job?.salary_offered,
+      });
+    }
   };
   // An accepted offer hires the worker, unless the office record already shows Hired or Deployed.
   const hire = async (c) => {
@@ -57,6 +69,7 @@ export default function CandidateList({ jobId, job }) {
     if (['Hired', 'Deployed'].includes(office?.status)) return;
     await saveWorker({ action: 'office', worker_id: c.worker_id, patch: { status: 'Hired' } });
     ['office', 'workers', 'passport', 'workerCounts', 'history', 'readyPool', 'jobMatches'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+    notify({ worker_id: c.worker_id, to_status: 'Hired', job_title: job?.title });
   };
   const setUntil = async (c, reserved_until) => {
     await JobCandidate.update(c.id, { reserved_until });
@@ -84,7 +97,7 @@ export default function CandidateList({ jobId, job }) {
           {data.map((c) => (
             <div key={c.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4">
               <Link to={`/console/worker/${c.worker_id}`} className="min-w-0 flex-1">
-                <p className="font-heading text-lg">{c.worker_name || 'Unnamed applicant'}</p>
+                <p className="font-heading text-lg">{(c.worker_name || 'Unnamed applicant').toUpperCase()}</p>
                 <p className="text-xs text-muted-foreground">{[c.worker_uid, c.match_percent != null && `${c.match_percent}% match when added`].filter(Boolean).join(' · ')}</p>
                 {c.status === 'Reserved' && c.reserved_date && <p className="mt-1 text-xs font-medium text-primary">Reserved by {c.reserved_by} on {format(new Date(c.reserved_date), 'dd/MM/yyyy')}</p>}
                 {stageSummary(c).map((s) => <p key={s} className="mt-1 text-xs text-muted-foreground">{s}</p>)}
