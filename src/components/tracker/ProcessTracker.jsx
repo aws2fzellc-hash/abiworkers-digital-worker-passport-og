@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { PHASES, phaseStatus, isPhaseDone, visaDaysLeft, abuDhabiInsuranceDays } from '@/lib/processTracker';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { saveWorker } from '@/lib/workerApi';
 
 const PHASE_DESC = {
@@ -23,11 +25,15 @@ export default function ProcessTracker({ tracker = {}, role = 'admin', workerId,
   const [editing, setEditing] = useState(null);
   const [value, setValue] = useState('');
   const [saving, setSaving] = useState(false);
+  const [showDisputeForm, setShowDisputeForm] = useState(false);
+  const [dispute, setDispute] = useState({ ref: '', date: '', status: 'Open', notes: '' });
 
   const canEdit = (owner) => role === 'admin' || role === owner;
+  const canLogDispute = role === 'admin' || role === 'seller';
   const visaLeft = visaDaysLeft(tracker);
   const adLeft = abuDhabiInsuranceDays(tracker, location);
   const payment = tracker.payment || { first_50: 'Pending', second_50: 'Pending' };
+  const disputes = tracker.disputes || [];
 
   const alerts = [];
   if (visaLeft !== null) {
@@ -60,6 +66,18 @@ export default function ProcessTracker({ tracker = {}, role = 'admin', workerId,
   const savePayment = async (key, status) => {
     const next = { ...tracker, payment: { ...payment, [key]: status } };
     await saveWorker({ action: 'office', worker_id: workerId, patch: { process_tracker: next } });
+    onSaved?.();
+  };
+
+  const saveDispute = async () => {
+    if (!dispute.ref.trim()) return;
+    const next = {
+      ...tracker,
+      disputes: [...disputes, { ...dispute, logged_at: new Date().toISOString(), logged_by: role }],
+    };
+    await saveWorker({ action: 'office', worker_id: workerId, patch: { process_tracker: next } });
+    setDispute({ ref: '', date: '', status: 'Open', notes: '' });
+    setShowDisputeForm(false);
     onSaved?.();
   };
 
@@ -101,6 +119,47 @@ export default function ProcessTracker({ tracker = {}, role = 'admin', workerId,
           </div>
         </div>
       )}
+
+      {/* Dispute Log */}
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="flex items-center justify-between">
+          <p className="text-xs uppercase tracking-[0.15em] text-muted-foreground">Dispute Log (MOHRE / Issues)</p>
+          {canLogDispute && !showDisputeForm && (
+            <Button size="sm" variant="outline" onClick={() => setShowDisputeForm(true)}>Add entry</Button>
+          )}
+        </div>
+        {disputes.length === 0 && <p className="mt-3 text-sm text-muted-foreground">No disputes recorded.</p>}
+        <div className="mt-3 space-y-3">
+          {disputes.map((d, i) => (
+            <div key={i} className="rounded-xl border border-border p-3 text-sm">
+              <p className="font-medium">Ref: {d.ref} · {d.status}</p>
+              <p className="text-xs text-muted-foreground">{d.date || 'No date'} · Logged by {d.logged_by}</p>
+              {d.notes && <p className="mt-1">{d.notes}</p>}
+            </div>
+          ))}
+        </div>
+        {showDisputeForm && (
+          <div className="mt-4 space-y-3">
+            <Input placeholder="MOHRE reference number" value={dispute.ref} onChange={(e) => setDispute({ ...dispute, ref: e.target.value })} />
+            <Input type="date" value={dispute.date} onChange={(e) => setDispute({ ...dispute, date: e.target.value })} />
+            <Select value={dispute.status} onValueChange={(v) => setDispute({ ...dispute, status: v })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Open">Open</SelectItem>
+                <SelectItem value="Settled">Settled</SelectItem>
+                <SelectItem value="MOHRE Decision">MOHRE Decision</SelectItem>
+                <SelectItem value="Referred to Court">Referred to Court</SelectItem>
+                <SelectItem value="Closed">Closed</SelectItem>
+              </SelectContent>
+            </Select>
+            <Textarea placeholder="Notes / outcome" value={dispute.notes} onChange={(e) => setDispute({ ...dispute, notes: e.target.value })} />
+            <div className="flex gap-2">
+              <Button size="sm" onClick={saveDispute}>Save</Button>
+              <Button size="sm" variant="outline" onClick={() => setShowDisputeForm(false)}>Cancel</Button>
+            </div>
+          </div>
+        )}
+      </div>
 
       <div className="mt-6 space-y-3">
         {PHASES.map((p, i) => {
