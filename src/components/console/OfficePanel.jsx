@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button';
 import SectionForm from '@/components/form/SectionForm';
 import { OFFICE_SECTIONS } from '@/lib/passportSchema';
 import { saveWorker } from '@/lib/workerApi';
+import { base44 } from '@/api/base44Client';
+
+const NOTIFY_STATUSES = ['Under Review', 'Rejected', 'Selected', 'Hired', 'Deployed'];
 
 export default function OfficePanel({ passport, office, me, canAdmin }) {
   const qc = useQueryClient();
@@ -20,7 +23,15 @@ export default function OfficePanel({ passport, office, me, canAdmin }) {
     setError('');
     setSaving(true);
     try {
+      const fromStatus = office?.status;
       await saveWorker({ action: 'office', worker_id: passport.id, patch: dirty });
+      if (dirty.status && dirty.status !== fromStatus && NOTIFY_STATUSES.includes(dirty.status)) {
+        base44.functions.invoke('notifyStatusChange', {
+          worker_id: passport.id,
+          from_status: fromStatus,
+          to_status: dirty.status,
+        }).catch(() => {});
+      }
       setDirty({});
       setSaved(true);
       ['office', 'workers', 'passport', 'workerCounts', 'history', 'readyPool'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
