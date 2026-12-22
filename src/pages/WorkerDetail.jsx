@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, FileText, Pencil } from 'lucide-react';
 import Loader from '@/components/Loader';
 import PassportCard from '@/components/passport/PassportCard';
@@ -22,6 +23,7 @@ const pill = 'inline-flex items-center gap-2 rounded-full border border-border b
 
 export default function WorkerDetail() {
   const { id } = useParams();
+  const qc = useQueryClient();
   const { data: me } = useMe();
   const { data: passport } = usePassport(id);
   const office = useOffice(id);
@@ -43,7 +45,7 @@ export default function WorkerDetail() {
       </div>
       <ReadinessPanel completion={computeCompletion(passport, office.data)} />
       <OnboardingChecklist office={office.data} />
-      <ProcessTracker tracker={tracker} role="admin" />
+      <ProcessTracker tracker={tracker} role="admin" workerId={id} onSaved={() => office.refetch()} />
       <ScorePanel passport={passport} />
       <SkillAssessmentPanel passport={passport} me={me} />
       <OfficePanel key={office.data?.id || 'new'} passport={passport} office={office.data} me={me} canAdmin={isFullAdmin(me)} />
