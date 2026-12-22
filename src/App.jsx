@@ -35,6 +35,7 @@ import AgencyPortal from './pages/AgencyPortal';
 import AgencyJobEdit from './pages/AgencyJobEdit';
 import AgencyJobDetail from './pages/AgencyJobDetail';
 import CancelledApplicants from './pages/CancelledApplicants';
+import SupplyPortal from './pages/SupplyPortal';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -72,6 +73,7 @@ const AuthenticatedApp = () => {
           <Route path="/documents/:id" element={<Documents />} />
           <Route element={<AgencyRoute />}>
             <Route path="/agency" element={<AgencyPortal />} />
+            <Route path="/agency/supply" element={<SupplyPortal />} />
             <Route path="/agency/jobs/new" element={<AgencyJobEdit />} />
             <Route path="/agency/jobs/:id" element={<AgencyJobDetail />} />
             <Route path="/agency/jobs/:id/edit" element={<AgencyJobEdit />} />
