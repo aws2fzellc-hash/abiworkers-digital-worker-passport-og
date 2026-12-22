@@ -3,11 +3,17 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/passportSchema';
+import ApplicantOfferLetter from '@/components/passport/ApplicantOfferLetter';
+import { useMyPassport } from '@/hooks/usePassport';
+import useMe from '@/hooks/useMe';
 
 export default function ApplicantOffers() {
   const qc = useQueryClient();
+  const { data: me } = useMe();
+  const { data: passport } = useMyPassport(me);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
+  const [showLetter, setShowLetter] = useState(null);
 
   const offers = useQuery({
     queryKey: ['myOffers'],
@@ -59,7 +65,18 @@ export default function ApplicantOffers() {
             <Button variant="outline" className="rounded-full px-6" disabled={!!busy} onClick={() => respond(o.id, 'Offer Declined')}>
               {busy === o.id + 'Offer Declined' ? 'Saving…' : 'Decline'}
             </Button>
+            <Button variant="ghost" className="rounded-full px-4" onClick={() => setShowLetter(showLetter === o.id ? null : o.id)}>
+              {showLetter === o.id ? 'Hide offer letter' : 'View offer letter'}
+            </Button>
           </div>
+          {showLetter === o.id && (
+            <ApplicantOfferLetter
+              offer={o}
+              workerName={passport?.full_name}
+              workerUid={passport?.worker_uid}
+              nationality={passport?.nationality}
+            />
+          )}
         </div>
       ))}
 

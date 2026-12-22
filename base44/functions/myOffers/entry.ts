@@ -16,7 +16,6 @@ export default async function (req) {
     const body = await req.json().catch(() => ({}));
     const { action, candidate_id } = body;
 
-    // Accept or decline an offer
     if (action === 'respond') {
       if (!candidate_id || !['Offer Accepted', 'Offer Declined'].includes(body.status)) {
         return Response.json({ error: 'candidate_id and status (Offer Accepted | Offer Declined) required' }, { status: 400 });
@@ -47,12 +46,10 @@ export default async function (req) {
         const offices = await db.WorkerOffice.filter({ worker_id: passport.id });
         const office = offices.items?.[0] || offices[0];
         if (office && !['Hired', 'Deployed'].includes(office.status)) {
-          // Use the same hire path semantics as staff: mark Hired via office update
           await db.WorkerOffice.update(office.id, { status: 'Hired' });
         }
       }
 
-      // Confirm to the applicant by email
       if (passport.email) {
         try {
           await base44.asServiceRole.integrations.Core.SendEmail({
@@ -68,7 +65,6 @@ export default async function (req) {
       return Response.json({ ok: true, status: body.status });
     }
 
-    // Default: list open offers (and recent responses)
     const candidates = await db.JobCandidate.filter(
       { worker_id: passport.id, status: { $in: ['Offer Made', 'Offer Accepted', 'Offer Declined'] } },
       { sort: '-updated_date', limit: 20 },
@@ -87,6 +83,8 @@ export default async function (req) {
         agency_name: job?.agency_name || '',
         position: job?.position || '',
         salary_offered: job?.salary_offered,
+        living_arrangement: job?.living_arrangement || '',
+        location_type: job?.location_type || '',
       });
     }
     return Response.json({ offers });

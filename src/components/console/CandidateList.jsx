@@ -6,7 +6,7 @@ import ReservationReason from '@/components/console/ReservationReason';
 import ReserveForm from '@/components/console/ReserveForm';
 import { base44 } from '@/api/base44Client';
 import { useQueryClient } from '@tanstack/react-query';
-import { Trash2 } from 'lucide-react';
+import { FileText, Trash2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Loader from '@/components/Loader';
 import { logCandidateEvent } from '@/lib/candidateHistory';
@@ -24,12 +24,14 @@ export default function CandidateList({ jobId, job }) {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(null);
   const [open, setOpen] = useState(null);
+
   const saveStage = async (c, details) => {
     await JobCandidate.update(c.id, details);
     refresh();
     setOpen(null);
     await log(c, c.status || 'Matched', 'Details updated', { note: stageSummary({ ...c, ...details }).join(' · ') || 'Interview and offer details cleared' });
   };
+
   const setStatus = async (c, status, reason = '') => {
     setError('');
     setPending(null);
@@ -37,8 +39,8 @@ export default function CandidateList({ jobId, job }) {
     if (status === 'Reserved') {
       const other = (await JobCandidate.filter({ worker_id: c.worker_id, status: 'Reserved', reserved_until: { $gte: format(new Date(), 'yyyy-MM-dd') }, job_order_id: { $ne: jobId } }, { limit: 1 })).items[0];
       if (other) {
-        const job = await base44.entities.JobOrder.get(other.job_order_id);
-        return setError(`${c.worker_name || 'This worker'} is already reserved for "${job.title}". Release that reservation first.`);
+        const otherJob = await base44.entities.JobOrder.get(other.job_order_id);
+        return setError(`${c.worker_name || 'This worker'} is already reserved for "${otherJob.title}". Release that reservation first.`);
       }
       const me = await base44.auth.me();
       data.reserved_by = me.full_name || me.email;
@@ -52,7 +54,6 @@ export default function CandidateList({ jobId, job }) {
     qc.invalidateQueries({ queryKey: ['jobMatches'] });
     await log(c, c.status || 'Matched', status, status === 'Reserved' ? { expiry_to: data.reserved_until } : undefined);
     if (status === 'Offer Accepted') await hire(c);
-    // Email the applicant on important status changes
     if (['Interview Requested', 'Interview Scheduled', 'Offer Made', 'Offer Accepted', 'Offer Declined', 'Rejected', 'Selected'].includes(status)) {
       notify({
         worker_id: c.worker_id,
@@ -63,7 +64,7 @@ export default function CandidateList({ jobId, job }) {
       });
     }
   };
-  // An accepted offer hires the worker, unless the office record already shows Hired or Deployed.
+
   const hire = async (c) => {
     const office = (await base44.entities.WorkerOffice.filter({ worker_id: c.worker_id }))[0];
     if (['Hired', 'Deployed'].includes(office?.status)) return;
@@ -71,26 +72,38 @@ export default function CandidateList({ jobId, job }) {
     ['office', 'workers', 'passport', 'workerCounts', 'history', 'readyPool', 'jobMatches'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
     notify({ worker_id: c.worker_id, to_status: 'Hired', job_title: job?.title });
   };
+
   const setUntil = async (c, reserved_until) => {
     await JobCandidate.update(c.id, { reserved_until });
     refresh();
     qc.invalidateQueries({ queryKey: ['jobMatches'] });
     await log(c, 'Reserved', 'Expiry changed', { expiry_from: c.reserved_until, expiry_to: reserved_until });
   };
+
   const setReason = async (c, reserved_reason) => {
     await JobCandidate.update(c.id, { reserved_reason });
     refresh();
   };
+
   const log = async (c, from, to, extra) => {
     await logCandidateEvent(job, { id: c.worker_id, name: c.worker_name }, from, to, extra);
     qc.invalidateQueries({ queryKey: ['candidateHistory'] });
   };
-  const remove = async (c) => { await JobCandidate.delete(c.id); refresh(); await log(c, c.status || 'Matched', 'Removed'); };
+
+  const remove = async (c) => {
+    await JobCandidate.delete(c.id);
+    refresh();
+    await log(c, c.status || 'Matched', 'Removed');
+  };
+
+  const showOfferLetter = (status) => ['Offer Made', 'Offer Accepted', 'Offer Declined'].includes(status);
 
   return (
     <section className="mt-10">
       <h2 className="font-heading text-2xl font-light">Candidates</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Workers put forward for this job order. Add them from the matches below.</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Workers put forward for this job order. Use status for pipeline steps; open Interview &amp; offer details to schedule and record feedback; generate an offer letter when status is Offer Made.
+      </p>
       {error && <p className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
       {isLoading ? <Loader /> : (
         <div className="mt-5 space-y-3">
@@ -99,7 +112,9 @@ export default function CandidateList({ jobId, job }) {
               <Link to={`/console/worker/${c.worker_id}`} className="min-w-0 flex-1">
                 <p className="font-heading text-lg">{(c.worker_name || 'Unnamed applicant').toUpperCase()}</p>
                 <p className="text-xs text-muted-foreground">{[c.worker_uid, c.match_percent != null && `${c.match_percent}% match when added`].filter(Boolean).join(' · ')}</p>
-                {c.status === 'Reserved' && c.reserved_date && <p className="mt-1 text-xs font-medium text-primary">Reserved by {c.reserved_by} on {format(new Date(c.reserved_date), 'dd/MM/yyyy')}</p>}
+                {c.status === 'Reserved' && c.reserved_date && (
+                  <p className="mt-1 text-xs font-medium text-primary">Reserved by {c.reserved_by} on {format(new Date(c.reserved_date), 'dd/MM/yyyy')}</p>
+                )}
                 {stageSummary(c).map((s) => <p key={s} className="mt-1 text-xs text-muted-foreground">{s}</p>)}
               </Link>
               <div className="w-full sm:w-56">
@@ -110,9 +125,18 @@ export default function CandidateList({ jobId, job }) {
                 {pending === c.id && <ReserveForm onReserve={(reason) => setStatus(c, 'Reserved', reason)} onCancel={() => setPending(null)} />}
                 {c.status === 'Reserved' && <ReservationExpiry candidate={c} onChange={(v) => setUntil(c, v)} />}
                 {c.status === 'Reserved' && <ReservationReason candidate={c} onChange={(v) => setReason(c, v)} />}
-                <button type="button" onClick={() => setOpen(open === c.id ? null : c.id)} className="mt-2 text-xs font-medium text-primary underline-offset-4 hover:underline">Interview &amp; offer details</button>
+                <button type="button" onClick={() => setOpen(open === c.id ? null : c.id)} className="mt-2 block text-xs font-medium text-primary underline-offset-4 hover:underline">
+                  {open === c.id ? 'Hide interview & offer form' : 'Interview schedule & feedback · Offer terms'}
+                </button>
+                {showOfferLetter(c.status) && (
+                  <Link to={`/console/offer/${c.id}`} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline">
+                    <FileText className="h-3.5 w-3.5" /> Offer letter (PDF)
+                  </Link>
+                )}
               </div>
-              <button aria-label="Remove candidate" onClick={() => remove(c)} className="text-muted-foreground transition-colors hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+              <button aria-label="Remove candidate" onClick={() => remove(c)} className="text-muted-foreground transition-colors hover:text-destructive">
+                <Trash2 className="h-4 w-4" />
+              </button>
               {open === c.id && <CandidateStageForm candidate={c} onSave={(details) => saveStage(c, details)} onCancel={() => setOpen(null)} />}
             </div>
           ))}

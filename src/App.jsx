@@ -6,7 +6,6 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
-// Add page imports here
 import { Navigate } from 'react-router-dom';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/AppShell';
@@ -29,11 +28,11 @@ import ReadyApplicants from './pages/ReadyApplicants';
 import JobOrders from './pages/JobOrders';
 import JobOrderEdit from './pages/JobOrderEdit';
 import JobOrderDetail from './pages/JobOrderDetail';
+import OfferLetterPage from './pages/OfferLetterPage';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
 
-  // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
       <div className="fixed inset-0 flex items-center justify-center">
@@ -42,18 +41,15 @@ const AuthenticatedApp = () => {
     );
   }
 
-  // Handle authentication errors
   if (authError) {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
-      // Redirect to login automatically
       navigateToLogin();
       return null;
     }
   }
 
-  // Render the main app
   return (
     <Routes>
       <Route element={<AuthLanguage />}>
@@ -76,13 +72,13 @@ const AuthenticatedApp = () => {
             <Route path="/console/jobs/new" element={<JobOrderEdit />} />
             <Route path="/console/jobs/:id" element={<JobOrderDetail />} />
             <Route path="/console/jobs/:id/edit" element={<JobOrderEdit />} />
+            <Route path="/console/offer/:candidateId" element={<OfferLetterPage />} />
           </Route>
           <Route element={<StaffRoute adminOnly />}>
             <Route path="/console/reports" element={<Reports />} />
             <Route path="/console/agencies" element={<Agencies />} />
             <Route path="/console/team" element={<Team />} />
           </Route>
-          {/* Add your page Route elements here */}
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />
@@ -90,9 +86,7 @@ const AuthenticatedApp = () => {
   );
 };
 
-
 function App() {
-
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
