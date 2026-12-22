@@ -13,7 +13,11 @@ import { STATUSES } from '@/lib/passportSchema';
 const P = base44.entities.WorkerPassport;
 const O = base44.entities.WorkerOffice;
 const CLOSED = ['Rejected', 'Back Out', 'Cancelled', 'Resigned'];
-const TABS = [['available', 'Available'], ['ready', 'Ready applicants'], ['incomplete', 'In progress']];
+const TABS = [
+  ['available', 'Available', 'Open for matching (excludes closed)'],
+  ['ready', 'Ready applicants', 'Complete profiles ready to be matched'],
+  ['incomplete', 'In progress', 'Still completing their profile'],
+];
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export default function Console() {
@@ -76,7 +80,7 @@ export default function Console() {
       <p className="mt-2 text-sm text-muted-foreground">Showing available workers. Closed applicants are in Cancelled Applicants.</p>
 
       <div className="mt-8 grid grid-cols-3 gap-3">
-        {TABS.map(([key, label]) => (
+        {TABS.map(([key, label, desc]) => (
           <button
             key={key}
             onClick={() => setTab(key)}
@@ -85,7 +89,8 @@ export default function Console() {
             }`}
           >
             <p className="font-heading text-3xl font-light sm:text-4xl">{counts.data?.[key] ?? '–'}</p>
-            <p className="mt-1 text-xs opacity-70">{label}</p>
+            <p className="mt-1 text-xs font-medium opacity-90">{label}</p>
+            <p className="mt-1 text-[11px] opacity-60">{desc}</p>
           </button>
         ))}
       </div>
