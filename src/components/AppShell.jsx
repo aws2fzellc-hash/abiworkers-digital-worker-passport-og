@@ -14,7 +14,19 @@ const linkClass = ({ isActive }) =>
 function Shell({ me }) {
   const { t, picked } = useLanguage();
   const links = isStaff(me)
-    ? [['/console', 'Workers'], ['/console/ready', 'Ready Applicants'], ['/console/jobs', 'Job Orders'], ...(isFullAdmin(me) ? [['/console/reports', 'Reports'], ['/console/agencies', 'Partner Agencies'], ['/console/team', 'Team']] : [])]
+    ? [
+        ['/console', 'Workers'],
+        ['/console/ready', 'Ready Applicants'],
+        ['/console/jobs', 'Job Orders'],
+        ...(isFullAdmin(me)
+          ? [
+              ['/console/reports', 'Reports'],
+              ['/console/agencies', 'Partner Agencies'],
+              ['/console/announcements', 'Announcements'],
+              ['/console/team', 'Team'],
+            ]
+          : []),
+      ]
     : [['/', t('My Passport')], ['/passport/edit', t('Edit Profile')]];
 
   return (

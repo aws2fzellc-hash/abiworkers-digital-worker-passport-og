@@ -5,6 +5,21 @@
     "name": {
       "type": "string"
     },
+    "agency_type": {
+      "type": "string",
+      "enum": [
+        "Demand",
+        "Supply",
+        "Both"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ],
+      "default": "Demand",
+      "description": "Demand = needs workers (job orders). Supply = sends applicants. Both = does both."
+    },
     "location": {
       "type": "string"
     },

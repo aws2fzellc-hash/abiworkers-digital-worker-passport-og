@@ -24,6 +24,7 @@ import WorkerDetail from './pages/WorkerDetail';
 import Agencies from './pages/Agencies';
 import Team from './pages/Team';
 import Reports from './pages/Reports';
+import Announcements from './pages/Announcements';
 import ReadyApplicants from './pages/ReadyApplicants';
 import JobOrders from './pages/JobOrders';
 import JobOrderEdit from './pages/JobOrderEdit';
@@ -77,6 +78,7 @@ const AuthenticatedApp = () => {
           <Route element={<StaffRoute adminOnly />}>
             <Route path="/console/reports" element={<Reports />} />
             <Route path="/console/agencies" element={<Agencies />} />
+            <Route path="/console/announcements" element={<Announcements />} />
             <Route path="/console/team" element={<Team />} />
           </Route>
         </Route>
