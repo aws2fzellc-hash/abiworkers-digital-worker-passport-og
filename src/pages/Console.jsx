@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import Loader from '@/components/Loader';
 import WorkerRow from '@/components/console/WorkerRow';
 import FilterSelect from '@/components/console/FilterSelect';
+import BulkDocumentReminders from '@/components/console/BulkDocumentReminders';
 import { STATUSES } from '@/lib/passportSchema';
 
 const P = base44.entities.WorkerPassport;
@@ -43,7 +44,6 @@ export default function Console() {
       const ids = page.items.map((w) => w.id);
       let offices = ids.length ? await O.filter({ worker_id: { $in: ids } }) : [];
 
-      // Filter by status on the client side (because status lives on WorkerOffice)
       if (statusFilter) {
         offices = offices.filter((o) => o.status === statusFilter);
         const allowedIds = new Set(offices.map((o) => o.worker_id));
@@ -79,6 +79,10 @@ export default function Console() {
         ))}
       </div>
 
+      <div className="mt-6">
+        <BulkDocumentReminders />
+      </div>
+
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -89,15 +93,8 @@ export default function Console() {
             className="h-12 rounded-full bg-card pl-11 text-base"
           />
         </div>
-
-        {/* Status Filter */}
         <div className="w-full sm:w-48">
-          <FilterSelect
-            label="Status"
-            options={STATUSES}
-            value={statusFilter}
-            onChange={setStatusFilter}
-          />
+          <FilterSelect label="Status" options={STATUSES} value={statusFilter} onChange={setStatusFilter} />
         </div>
       </div>
 

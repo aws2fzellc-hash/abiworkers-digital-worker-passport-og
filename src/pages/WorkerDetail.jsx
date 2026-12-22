@@ -6,6 +6,7 @@ import ReadinessPanel from '@/components/passport/ReadinessPanel';
 import SectionChecklist from '@/components/passport/SectionChecklist';
 import OfficePanel from '@/components/console/OfficePanel';
 import OnboardingChecklist from '@/components/console/OnboardingChecklist';
+import DocumentReminderButton from '@/components/console/DocumentReminderButton';
 import HistoryPanel from '@/components/console/HistoryPanel';
 import SubmissionHistory from '@/components/console/SubmissionHistory';
 import ScorePanel from '@/components/console/ScorePanel';
@@ -30,11 +31,12 @@ export default function WorkerDetail() {
       <Link to="/console" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> All workers</Link>
       <PassportCard staff passport={passport} status={office.data?.status} completion={computeCompletion(passport, office.data)} />
       <p className="text-sm text-muted-foreground">Applied via <span className="font-medium text-foreground">{passport.applied_via || '—'}</span> · Source <span className="font-medium text-foreground">{passport.source || '—'}</span></p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-start gap-3">
         <Link to={`/passport/edit?id=${id}`} className={pill}><Pencil className="h-4 w-4" /> Edit profile</Link>
         {OUTPUTS.map(([type, label]) => (
           <Link key={type} to={`/documents/${id}?type=${type}`} className={pill}><FileText className="h-4 w-4" /> {label}</Link>
         ))}
+        <DocumentReminderButton workerId={id} />
       </div>
       <ReadinessPanel completion={computeCompletion(passport, office.data)} />
       <OnboardingChecklist office={office.data} />
