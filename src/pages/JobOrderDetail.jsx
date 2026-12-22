@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import Loader from '@/components/Loader';
 import MatchList from '@/components/console/MatchList';
 import CandidateList from '@/components/console/CandidateList';
+import JobOrderProgress from '@/components/console/JobOrderProgress';
 import SubmissionHistory from '@/components/console/SubmissionHistory';
 import { JOB_STATUS_CLASS } from '@/lib/jobOrders';
 import { formatDate } from '@/lib/passportSchema';
@@ -35,6 +36,9 @@ export default function JobOrderDetail() {
           <Button asChild variant="outline" className="rounded-full px-6"><Link to={`/console/jobs/${id}/edit`}>Edit</Link></Button>
         </div>
       </div>
+
+      <JobOrderProgress jobId={id} job={job} />
+
       <dl className="mt-8 grid gap-x-8 gap-y-4 rounded-3xl border border-border bg-card p-6 sm:grid-cols-2 lg:grid-cols-3">
         {facts.map(([label, value]) => (
           <div key={label}>
