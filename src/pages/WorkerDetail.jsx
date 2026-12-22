@@ -45,7 +45,7 @@ export default function WorkerDetail() {
       </div>
       <ReadinessPanel completion={computeCompletion(passport, office.data)} />
       <OnboardingChecklist office={office.data} />
-      <ProcessTracker tracker={tracker} role="admin" workerId={id} onSaved={() => office.refetch()} />
+      <ProcessTracker tracker={tracker} role="admin" workerId={id} location={passport.location_type} onSaved={() => office.refetch()} />
       <ScorePanel passport={passport} />
       <SkillAssessmentPanel passport={passport} me={me} />
       <OfficePanel key={office.data?.id || 'new'} passport={passport} office={office.data} me={me} canAdmin={isFullAdmin(me)} />
