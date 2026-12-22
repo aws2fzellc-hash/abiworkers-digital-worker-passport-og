@@ -27,8 +27,9 @@ export default function ProcessTracker({ tracker = {}, role = 'admin', workerId,
   const canEdit = (owner) => role === 'admin' || role === owner;
   const visaLeft = visaDaysLeft(tracker);
   const adLeft = abuDhabiInsuranceDays(tracker, location);
+  const payment = tracker.payment || { first_50: 'Pending', second_50: 'Pending' };
 
-  const savePhase = async (phaseId) => {
+  const savePhase = async (phaseId, extra = {}) => {
     setSaving(true);
     try {
       const next = {
@@ -37,8 +38,7 @@ export default function ProcessTracker({ tracker = {}, role = 'admin', workerId,
           ...(tracker[phaseId] || {}),
           status: value,
           updated_at: new Date().toISOString(),
-          ...(phaseId === 'visa' && value === 'Issued' ? { issued_at: new Date().toISOString() } : {}),
-          ...(phaseId === 'arrival' && value === 'Arrived' ? { arrived_at: new Date().toISOString() } : {}),
+          ...extra,
         },
       };
       await saveWorker({ action: 'office', worker_id: workerId, patch: { process_tracker: next } });
@@ -47,6 +47,12 @@ export default function ProcessTracker({ tracker = {}, role = 'admin', workerId,
     } finally {
       setSaving(false);
     }
+  };
+
+  const savePayment = async (key, status) => {
+    const next = { ...tracker, payment: { ...payment, [key]: status } };
+    await saveWorker({ action: 'office', worker_id: workerId, patch: { process_tracker: next } });
+    onSaved?.();
   };
 
   return (
@@ -58,6 +64,35 @@ export default function ProcessTracker({ tracker = {}, role = 'admin', workerId,
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm">
           {visaLeft !== null && <p>Visa validity: {visaLeft > 0 ? `${visaLeft} days left` : 'Expired — re-issue needed'}</p>}
           {adLeft !== null && <p>Abu Dhabi insurance: {adLeft > 0 ? `${adLeft} days left` : 'Overdue — penalty risk'}</p>}
+        </div>
+      )}
+
+      {/* Payment Tracking */}
+      {(role === 'admin' || role === 'employer') && (
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <p className="text-xs uppercase tracking-[0.15em] text-muted-foreground">Payment (Recruitment Fee)</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <p className="text-sm font-medium">50% before deployment</p>
+              <p className="text-xs text-muted-foreground">{payment.first_50}</p>
+              {role === 'admin' && (
+                <div className="mt-2 flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => savePayment('first_50', 'Paid')}>Mark Paid</Button>
+                  <Button size="sm" variant="outline" onClick={() => savePayment('first_50', 'Pending')}>Pending</Button>
+                </div>
+              )}
+            </div>
+            <div>
+              <p className="text-sm font-medium">50% after 48h arrival</p>
+              <p className="text-xs text-muted-foreground">{payment.second_50}</p>
+              {role === 'admin' && (
+                <div className="mt-2 flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => savePayment('second_50', 'Paid')}>Mark Paid</Button>
+                  <Button size="sm" variant="outline" onClick={() => savePayment('second_50', 'Pending')}>Pending</Button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
@@ -89,7 +124,7 @@ export default function ProcessTracker({ tracker = {}, role = 'admin', workerId,
                       {(p.options || []).map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <Button size="sm" disabled={saving} onClick={() => savePhase(p.id)}>Save</Button>
+                  <Button size="sm" disabled={saving} onClick={() => savePhase(p.id, p.id === 'visa' && value === 'Issued' ? { issued_at: new Date().toISOString() } : p.id === 'arrival' && value === 'Arrived' ? { arrived_at: new Date().toISOString() } : {})}>Save</Button>
                   <Button size="sm" variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
                 </div>
               )}
