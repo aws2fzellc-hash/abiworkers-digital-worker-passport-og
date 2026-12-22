@@ -6,16 +6,20 @@ import SectionChecklist from '@/components/passport/SectionChecklist';
 import ApplicantOffers from '@/components/passport/ApplicantOffers';
 import AnnouncementsBanner from '@/components/passport/AnnouncementsBanner';
 import StatusTimeline from '@/components/passport/StatusTimeline';
+import ProcessTracker from '@/components/tracker/ProcessTracker';
 import { computeCompletion } from '@/lib/passportSchema';
 import { useLanguage } from '@/lib/i18n';
 
 export default function ApplicantHome({ passport, office }) {
   const { t } = useLanguage();
   const completion = computeCompletion(passport, office);
+  const tracker = office?.process_tracker || {};
+
   return (
     <div className="space-y-8">
       <AnnouncementsBanner />
       <StatusTimeline status={office?.status} />
+      <ProcessTracker tracker={tracker} role="worker" />
       <PassportCard passport={passport} status={office?.status} completion={completion} />
       {office?.info_request && (
         <div className="flex gap-4 rounded-3xl border border-accent/40 bg-accent/10 p-6">
