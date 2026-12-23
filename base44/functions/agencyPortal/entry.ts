@@ -63,6 +63,34 @@ export default async function (req) {
     if (ctx.error) return Response.json({ error: ctx.error }, { status: ctx.status });
     const { agency } = ctx;
 
+    // Seller Partner: list assigned workers
+    if (action === 'listAssigned') {
+      const role = (user.agency_portal_role || '').toLowerCase();
+      const type = agency.agency_type || 'Demand';
+      if (role !== 'seller' && type !== 'Seller' && type !== 'Both') {
+        return Response.json({ error: 'Not a seller partner' }, { status: 403 });
+      }
+      const offices = await db.WorkerOffice.filter({ seller_agency_id: agency.id }, { sort: '-updated_date', limit: 100 });
+      const officeItems = offices.items || offices || [];
+      const ids = officeItems.map((o) => o.worker_id).filter(Boolean);
+      const passports = ids.length ? (await db.WorkerPassport.filter({ id: { $in: ids } }, { limit: 100 })).items || [] : [];
+      const passportBy = Object.fromEntries(passports.map((p) => [p.id, p]));
+      const items = officeItems.map((o) => {
+        const w = passportBy[o.worker_id] || {};
+        return {
+          id: o.worker_id,
+          full_name: w.full_name,
+          worker_uid: w.worker_uid,
+          nationality: w.nationality,
+          is_ready: w.is_ready,
+          completion_percent: w.completion_percent,
+          status: o.status || 'Available',
+          process_tracker: o.process_tracker || {},
+        };
+      });
+      return Response.json({ ok: true, items });
+    }
+
     // Supply: list referred workers
     if (action === 'listReferred') {
       const role = (user.agency_portal_role || '').toLowerCase();
