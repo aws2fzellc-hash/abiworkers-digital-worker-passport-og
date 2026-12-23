@@ -10,11 +10,12 @@ import AgencyMetrics from '@/components/console/AgencyMetrics';
 import useAgencyMetrics from '@/hooks/useAgencyMetrics';
 
 const A = base44.entities.Agency;
-const TYPES = ['Demand', 'Supply', 'Both'];
+const TYPES = ['Demand', 'Supply', 'Seller', 'Both'];
 const TYPE_HELP = {
   Demand: 'Needs workers — job orders + portal',
   Supply: 'Supplies applicants — referral form',
-  Both: 'Does both demand and supply',
+  Seller: 'Tadbeer / Seller Partner — monitors assigned workers',
+  Both: 'Does demand, supply, and/or seller',
 };
 
 export default function Agencies() {
@@ -23,6 +24,7 @@ export default function Agencies() {
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState('');
   const [linkEmail, setLinkEmail] = useState({});
+  const [linkRole, setLinkRole] = useState({});
   const [linkMsg, setLinkMsg] = useState({});
   const [linkBusy, setLinkBusy] = useState({});
 
@@ -45,6 +47,7 @@ export default function Agencies() {
 
   const linkUser = async (agencyId) => {
     const email = (linkEmail[agencyId] || '').trim().toLowerCase();
+    const role = linkRole[agencyId] || 'demand';
     if (!email) return;
     setLinkBusy((b) => ({ ...b, [agencyId]: true }));
     setLinkMsg((m) => ({ ...m, [agencyId]: '' }));
@@ -60,10 +63,10 @@ export default function Agencies() {
         action: 'linkUser',
         user_id: u.id,
         agency_id: agencyId,
-        agency_portal_role: 'demand',
+        agency_portal_role: role,
       });
       if (res.data?.error) throw new Error(res.data.error);
-      setLinkMsg((m) => ({ ...m, [agencyId]: `Linked ${email} as demand portal user.` }));
+      setLinkMsg((m) => ({ ...m, [agencyId]: `Linked ${email} as ${role} portal user.` }));
       setLinkEmail((e) => ({ ...e, [agencyId]: '' }));
     } catch (err) {
       setLinkMsg((m) => ({ ...m, [agencyId]: err.message || 'Link failed' }));
@@ -79,7 +82,7 @@ export default function Agencies() {
       <p className="text-[11px] uppercase tracking-[0.3em] text-accent">Partners</p>
       <h1 className="mt-3 font-heading text-4xl font-light sm:text-5xl">Partner Agencies</h1>
       <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-        <strong>Demand</strong> agencies request workers (job orders + optional login portal). <strong>Supply</strong> agencies send applicants. To enable the portal: the contact registers on the app, then you link their email below.
+        <strong>Demand</strong> agencies request workers. <strong>Supply</strong> agencies refer applicants. <strong>Seller</strong> (Tadbeer) monitors assigned workers. Link a registered email and choose the portal role.
       </p>
 
       <form onSubmit={add} className="mt-8 grid gap-3 rounded-3xl border border-border bg-card p-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -98,7 +101,7 @@ export default function Agencies() {
       </form>
 
       <div className="mt-6 flex flex-wrap gap-2">
-        {[['','All'], ['Demand','Demand'], ['Supply','Supply']].map(([v, label]) => (
+        {[['','All'], ['Demand','Demand'], ['Supply','Supply'], ['Seller','Seller']].map(([v, label]) => (
           <button key={label} type="button" onClick={() => setFilter(v)} className={`rounded-full px-4 py-2 text-xs ${filter === v ? 'bg-primary text-primary-foreground' : 'border border-border bg-card'}`}>
             {label}
           </button>
@@ -107,42 +110,45 @@ export default function Agencies() {
 
       {isLoading ? <Loader /> : (
         <div className="mt-6 space-y-3">
-          {rows.map((a) => {
-            const canPortal = (a.agency_type || 'Demand') !== 'Supply';
-            return (
-              <div key={a.id} className="rounded-2xl border border-border bg-card p-5">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-heading text-lg">{a.name}</p>
-                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px]">{a.agency_type || 'Demand'}</span>
-                    </div>
-                    <p className="truncate text-sm text-muted-foreground">{[a.location, a.contact_person, a.phone, a.email].filter(Boolean).join(' · ') || 'No details'}</p>
+          {rows.map((a) => (
+            <div key={a.id} className="rounded-2xl border border-border bg-card p-5">
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-heading text-lg">{a.name}</p>
+                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px]">{a.agency_type || 'Demand'}</span>
                   </div>
-                  <button aria-label="Delete agency" onClick={() => remove(a.id)} className="text-muted-foreground transition-colors hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+                  <p className="truncate text-sm text-muted-foreground">{[a.location, a.contact_person, a.phone, a.email].filter(Boolean).join(' · ') || 'No details'}</p>
                 </div>
-                <AgencyMetrics agency={a} metrics={metrics.data} />
-                {canPortal && (
-                  <div className="mt-4 border-t border-border pt-4">
-                    <p className="text-xs font-medium text-muted-foreground">Link demand portal user</p>
-                    <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                      <Input
-                        type="email"
-                        placeholder="Registered user email"
-                        className="h-10 text-sm"
-                        value={linkEmail[a.id] || ''}
-                        onChange={(e) => setLinkEmail((prev) => ({ ...prev, [a.id]: e.target.value }))}
-                      />
-                      <Button type="button" className="h-10 rounded-full" disabled={linkBusy[a.id]} onClick={() => linkUser(a.id)}>
-                        {linkBusy[a.id] ? 'Linking…' : 'Enable portal'}
-                      </Button>
-                    </div>
-                    {linkMsg[a.id] && <p className="mt-2 text-xs text-muted-foreground">{linkMsg[a.id]}</p>}
-                  </div>
-                )}
+                <button aria-label="Delete agency" onClick={() => remove(a.id)} className="text-muted-foreground transition-colors hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
               </div>
-            );
-          })}
+              <AgencyMetrics agency={a} metrics={metrics.data} />
+              <div className="mt-4 border-t border-border pt-4">
+                <p className="text-xs font-medium text-muted-foreground">Link portal user</p>
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    type="email"
+                    placeholder="Registered user email"
+                    className="h-10 text-sm"
+                    value={linkEmail[a.id] || ''}
+                    onChange={(e) => setLinkEmail((prev) => ({ ...prev, [a.id]: e.target.value }))}
+                  />
+                  <Select value={linkRole[a.id] || 'demand'} onValueChange={(v) => setLinkRole((prev) => ({ ...prev, [a.id]: v }))}>
+                    <SelectTrigger className="h-10 w-40"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="demand">Demand</SelectItem>
+                      <SelectItem value="supply">Supply</SelectItem>
+                      <SelectItem value="seller">Seller</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button type="button" className="h-10 rounded-full" disabled={linkBusy[a.id]} onClick={() => linkUser(a.id)}>
+                    {linkBusy[a.id] ? 'Linking…' : 'Enable portal'}
+                  </Button>
+                </div>
+                {linkMsg[a.id] && <p className="mt-2 text-xs text-muted-foreground">{linkMsg[a.id]}</p>}
+              </div>
+            </div>
+          ))}
           {rows.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">No agencies yet.</p>}
         </div>
       )}
